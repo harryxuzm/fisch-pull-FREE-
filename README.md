@@ -2,6 +2,8 @@
 
 ## Full open source
 
+**[Read all source code in one file](FischPull_FULL_SOURCE.txt)** — open in Notepad or VS Code. This reading copy includes the app, tests, and build scripts; use the repository layout to run or build it.
+
 Fisch Pull's application source is available under the [MIT License](LICENSE).
 You may inspect, use, modify, fork, and redistribute it, including commercially,
 while keeping the license and copyright notice. Third-party dependencies keep

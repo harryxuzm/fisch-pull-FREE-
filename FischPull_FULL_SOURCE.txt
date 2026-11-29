@@ -1,0 +1,4183 @@
+FISCH PULL — COMPLETE SOURCE IN ONE FILE
+Source revision: 872bbd07f2675d0f5d8d12f4cf26369912911914
+Repository: https://github.com/harryxuzm/fisch-pull-FREE-
+License: MIT (full text included below)
+
+Open this file in Notepad or VS Code to read or share the complete source.
+This is a reading copy, not a runnable Python script: it includes multiple Python
+modules, build scripts, configuration, tests, and documentation.
+To run or build the app, use the original repository file layout.
+Each original file begins with a FILE marker and ends with an END FILE marker.
+
+Included files (23):
+.github/workflows/build-windows.yml
+.gitignore
+FischPull.spec
+LICENSE
+README.md
+SOURCE_PROVENANCE.json
+build_release.py
+build_windows.cmd
+installer.iss
+requirements-build.txt
+requirements.txt
+src/app_paths.py
+src/app_version.py
+src/fisch_auto.py
+src/fisch_menu.py
+src/fisch_recovery.py
+src/fisch_tracking.py
+src/main.py
+src/release_config.json
+src/release_ui.py
+src/release_updates.py
+src/source_integrity.py
+tests/test_release.py
+
+================================================================================
+FILE: .github/workflows/build-windows.yml
+================================================================================
+name: Build Windows release
+on:
+  push:
+    branches: ['main', 'release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Install build dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-build.txt
+      - name: Build portable app and installer
+        run: python build_release.py --repository "${{ github.repository }}" --installer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FischPull-Windows
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+            dist/BUILD_DEPENDENCIES.txt
+          if-no-files-found: error
+================================================================================
+END FILE: .github/workflows/build-windows.yml
+================================================================================
+
+================================================================================
+FILE: .gitignore
+================================================================================
+.build-env/
+__pycache__/
+*.pyc
+build/
+dist/
+fisch_settings*.json
+fisch_panel_settings.json
+fisch_diagnostics.json
+fisch_snapshots/
+fisch_result_*.png
+FischPull_error.txt
+================================================================================
+END FILE: .gitignore
+================================================================================
+
+================================================================================
+FILE: FischPull.spec
+================================================================================
+from pathlib import Path
+root = Path(SPECPATH)
+a = Analysis([str(root/'src'/'main.py')], pathex=[str(root/'src')],
+             binaries=[], datas=[(str(root/'src'/'release_config.json'), '.')],
+             hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=[])
+pyz = PYZ(a.pure)
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name='FischPull',
+          debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
+          console=False, disable_windowed_traceback=False, argv_emulation=False,
+          target_arch=None, codesign_identity=None, entitlements_file=None)
+================================================================================
+END FILE: FischPull.spec
+================================================================================
+
+================================================================================
+FILE: LICENSE
+================================================================================
+MIT License
+
+Copyright (c) 2026 harryxuzm
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+================================================================================
+END FILE: LICENSE
+================================================================================
+
+================================================================================
+FILE: README.md
+================================================================================
+# Fisch Pull 1.0.0
+
+## Full open source
+
+Fisch Pull's application source is available under the [MIT License](LICENSE).
+You may inspect, use, modify, fork, and redistribute it, including commercially,
+while keeping the license and copyright notice. Third-party dependencies keep
+their own licenses.
+
+**[Download the full source code ZIP](https://github.com/harryxuzm/fisch-pull-FREE-/archive/refs/heads/main.zip)**
+
+The source ZIP contains all application modules in [src/](src/), dependency lists,
+tests, the Windows build script, PyInstaller configuration, installer script, and
+GitHub Actions build workflow. The EXE is built from these files. You can read
+the code directly on GitHub or build it yourself using the instructions below.
+The former single-file FischPull.pyw has been split into readable Python modules.
+
+- [App entry point](src/main.py)
+- [Pixel detection and input](src/fisch_tracking.py)
+- [Menu, tracking, and hover delay](src/fisch_auto.py)
+- [Saved settings](src/fisch_menu.py)
+- [Recovery and snapshots](src/fisch_recovery.py)
+- [Update checker](src/release_updates.py)
+- [Windows build workflow](.github/workflows/build-windows.yml)
+
+## [⬇ Download Fisch Pull for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
+
+**Windows 64-bit · No Python required · Includes desktop shortcut**
+
+1. Click **Download Fisch Pull for Windows** above. Sign into GitHub if prompted.
+2. Right-click **FischPull-Windows.zip** in your Downloads folder → **Extract All**.
+3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.0.0.exe** in the extracted folder.
+4. Launch **Fisch Pull** from the desktop shortcut. Default keys: **F3 start**, **F4 stop**.
+
+For a portable copy, open **FischPull.exe** from the extracted folder instead.
+
+[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036)
+
+The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
+This build passed seven code checks and a packaged-app dependency/GUI startup self-test;
+gameplay still needs testing on your PC. The artifact expires on **27 February 2027**.
+A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
+The update checker opens the release page; it does not automatically install updates.
+
+---
+
+## Developer build instructions
+
+Windows x64 release project, prepared from the publisher's working FischPull.pyw.
+The detector, hover timing, hotkeys, retry logic and counting behavior are preserved.
+This project extracts the four embedded modules into ordinary source files; future
+releases are built from these files instead of running a chain of patch scripts.
+
+## Build once on the publisher PC
+
+1. Install Python 3.13 x64 from python.org if it is not already installed.
+2. Double-click build_windows.cmd. It uses an isolated .build-env folder.
+3. The portable app is dist/FischPull.exe. Test it before sharing.
+4. End users only download/open the EXE; they do not install Python or packages.
+
+To build an installer too, install Inno Setup from jrsoftware.org, then run:
+
+    .build-env\Scripts\python.exe build_release.py --installer
+
+The installer adds Start Menu and desktop shortcuts without requiring administrator
+rights. Build the release on Windows; PyInstaller cannot produce a Windows executable
+from this Linux development environment.
+
+## Optional GitHub build
+
+Put this project into your own GitHub repository. A push to main or a release/ branch
+starts a build. You can also use Actions → Build Windows release → Run workflow. Download the FischPull-Windows artifact after it succeeds.
+The workflow only produces artifacts. It does not publish a release.
+
+## Update discovery
+
+The app displays version 1.0.0 and a Check for updates button. It makes no startup
+network requests. Checking stops the macro before performing a read-only release check.
+
+Before a public build, set src/release_config.json to:
+
+    {"repository": "YOUR-USERNAME/YOUR-REPOSITORY"}
+
+Alternatively build with:
+
+    .build-env\Scripts\python.exe build_release.py --repository YOUR-USERNAME/YOUR-REPOSITORY --installer
+
+The GitHub workflow fills in its own repository automatically. If hosting is unset,
+the app explains that updates are not configured and continues to work offline.
+
+For the next release, change src/app_version.py to 1.0.1, build, test, then publish a
+stable GitHub Release tagged v1.0.1 with the EXE/installer and SHA256SUMS.txt attached.
+Users of older versions can check and open the official release download page.
+Checksums detect file corruption; they are not a replacement for publisher signing.
+This version does not silently download/install programs or promise a signed updater.
+A future automatic installer should use publisher-authenticated update metadata and
+verify the downloaded file before replacement.
+
+## Data and migration
+
+Settings, snapshots, calibration templates and diagnostics live in:
+
+    %LOCALAPPDATA%\FischPull
+
+The first launch copies known settings/templates from %LOCALAPPDATA%\FischPullApp
+without overwriting existing new settings. Original files and app are not deleted.
+No publisher settings, result templates or screenshots are included in the release.
+Uninstalling the application leaves user data intact.
+
+The app starts stopped. Its existing user hotkeys are preserved (F3/F4 defaults).
+A single-instance guard also prevents opening the old macro and new app together.
+
+## Release readiness
+
+The Windows build also runs a frozen-app dependency/GUI initialization check with
+--self-test. This check does not start scanning or inject mouse input.
+
+Python unit tests verify read-only update discovery, semantic versions, bounded
+responses, safe release URLs, migration and preservation of every original function
+and class. Native Windows GUI, input, frozen-app startup and installer behavior still
+need a Windows test. Do not call the EXE tested until those checks have passed.
+Unsigned Windows downloads can show publisher/SmartScreen warnings. Publisher code
+signing is separate from the app build; do not instruct users to disable protection.
+
+## Project files
+
+- src/fisch_*.py: preserved macro modules
+- src/main.py: release launcher and legacy single-instance compatibility
+- src/app_paths.py: persistent data and one-time migration
+- src/release_updates.py: version check; never executes downloaded code
+- src/release_ui.py: version label and update button
+- FischPull.spec: PyInstaller packaging
+- build_windows.cmd: double-click publisher build
+- installer.iss: optional per-user installer
+- SOURCE_PROVENANCE.json: uploaded-source hash and original function digests
+
+## Existing counting limitation
+
+The working app only counts recognized result-message templates, and its teaching
+controls were removed at the publisher's request. Existing local templates migrate;
+fresh users without templates have inactive caught/lost counters. Main PULL automation
+does not need those templates. Restore a calibration setup or remove the counters
+before advertising automatic counting to new users.
+================================================================================
+END FILE: README.md
+================================================================================
+
+================================================================================
+FILE: SOURCE_PROVENANCE.json
+================================================================================
+{
+  "source_upload_sha256": "ee21df2d73a085a2fa681270c9dcebb042b694a7b8ecb10be6ad82ae27a483da",
+  "function_digests": {
+    "fisch_recovery": [
+      "343d3d848e3620df278053d2ad861585d03e2fc931d37b726dc645dd630810f2",
+      "8c6b670e03ccf5177ae54fa48fba36a0c1b64070f4faed5f06086c0a14156f16"
+    ],
+    "fisch_tracking": [
+      "bc3d4a29da4ffd866007d183e71d2f64756c282dd8795402a2349d4d7dbf3a5d",
+      "20a2bdbe83a8de31a748a99223163733fed0a409fe2520118cd95799d0460826",
+      "eb2c23c7bb68343bc6cbf7f8126b8f89e7fb57b85847405fa208dea29e01c6d2",
+      "8333dc88b25de50fbfd9821ceb7dad6edf1df756896c5a6c39e473bfa5cc3d9b",
+      "afc97b45b336fbf1a84c51a1363ae85856e26366b548dbaae83b4f544a9f0f80",
+      "5fc25d5c62552f00428f6487c29e334f801de6ec92f58af2404f36fa9488205d",
+      "bf109c0b1824760fba35e3e5847b5719edbfbaecca9d86153af80571e4ccf92a",
+      "d7ac3cd6be88e49e9bd949de2e64e3dd6ecefbcdd05bc944c4c5d181611bb38d",
+      "fc7caef5e97b61793a53b6c2300c1b3251796b7b1fc2cc1f4571a7e5b92fcb96",
+      "c4faad140991943bd57bcabc5cb173a8e58421ba5ddb5d75ea6af1c676b0115c",
+      "ecc1582080124543130b927bc5446d9a86fec6a46b005edfc601bca1f6b35a94",
+      "49dbbcd71bb97529a641cb485a7acb06fa88f23287c4a91a94e567e0d78fa871"
+    ],
+    "fisch_auto": [
+      "cf73ddf6520a0b202356c2b1bf5da3780c0eeafb8eb4289e224760bc992ff91d",
+      "03350bfc6fb37c0e062346b676d2020718b94e67f94dac0ede8ccaaf55e00555",
+      "ef784535a9586b9ee446031a0497e5248d2cb4e7d26286ce097f40be03cf93e8",
+      "551bb917cc12e3289b73b60c024707a072d381c282d8d090d6e77f74e224dc2a",
+      "4965b9c649f1099e4cb442396f0d1d7a4011250fa7b4d1473b6a2a1d2b0d88cb",
+      "05253f635861d6e349a6edc9e1d0508560285094e750ca9322c158dac7e5dfc6",
+      "5fced54908bce0b6b9ae2ddd5b6a48dbf2bdf1d6cb949dfff8ffaea066b1515a",
+      "5fb37338237db43850cc431c787c22e48e3e687f6b4431e088961b985786c961",
+      "df8655864f734d503c917feaed6d79aec42e7138b80a7888657a0a07040d5399",
+      "8f375333c12093e20847ce3a972fdc6bed7a7b1b179ce4a6457c71e98ea53a66",
+      "6ccad10baac3e4c7dedd4c037e35906153ab44ad57d3287382284e6f646f01d5",
+      "960568cc8ebaa01e2224274ee3aa5ed52b291ff4159c9dfed97edc61df163497",
+      "20b8a947908979c66e5867765003f4227076a262d1f3bd59c79618b20fcb3edb",
+      "5cad9bbc45854fb966e847f6e82ddd70ce338128c0dbd1140866345067c8e4b3",
+      "6f5947d88d77f112340d471906f866dcde5a1168e691e6c6ea2c7e383d2200fa",
+      "aef6aef3addacf1048546e418536af6a1b4e9c542cd30b3c01b73895a955e93a",
+      "3bb3f14efa81a6c945d9fd02172c3df6ff0d616f3a59b525c377adcdd23ae824",
+      "2a7ccb8749f3d7ba0207a93cf05ea7e72b95e45dc2a93e361c8ff0242bad3363",
+      "fba2f609847c31f4071716d3639bf9848e93732caca99b56c56a43472cd950da",
+      "21ddda4ed83339fd225609da05f0be9350577b88c36ba729f99bd4f3f2bce5ef",
+      "902db4a86efe826d1bff98310b2e1616e01d943ee7c37478111cc7de2673aac6",
+      "5ad5a9fe5512dc05c7baf7559405555af86d12f52da80457700107880c21a706"
+    ],
+    "fisch_menu": [
+      "2b2d68cfe18d9851606847aa24c5b86958a17a82308d3bc76e3ef6424aa6a679",
+      "392e61a65728f3f3248afd3ef465efa801e00b8d99a8923d4f82c121cc8e44aa",
+      "55af575cf177c99a618f98f8a43123e3b3fb260ece8b06f575f4ab0291a773b4"
+    ]
+  }
+}
+================================================================================
+END FILE: SOURCE_PROVENANCE.json
+================================================================================
+
+================================================================================
+FILE: build_release.py
+================================================================================
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import tempfile
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT/'src'))
+from app_version import VERSION
+from release_updates import valid_repository, version_tuple
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--repository', default=None)
+    parser.add_argument('--installer', action='store_true')
+    args = parser.parse_args()
+    if sys.platform != 'win32':
+        raise SystemExit('Build the Windows executable on Windows.')
+    version_tuple(VERSION)
+    if args.repository is not None:
+        if not valid_repository(args.repository):
+            raise SystemExit('Repository must look like OWNER/REPO.')
+        (ROOT/'src'/'release_config.json').write_text(json.dumps({'repository':args.repository},indent=2),encoding='utf-8')
+    subprocess.run([sys.executable,'-m','unittest','discover','-s','tests','-v'],cwd=ROOT,check=True)
+    subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--clean','FischPull.spec'],cwd=ROOT,check=True)
+    dist = ROOT/'dist'
+    with tempfile.TemporaryDirectory(prefix='FischPull-check-') as folder:
+        env = dict(os.environ, LOCALAPPDATA=folder)
+        result = subprocess.run([str(dist/'FischPull.exe'),'--self-test'], env=env, timeout=45)
+        if result.returncode:
+            log = Path(folder)/'FischPull'/'FischPull_error.txt'
+            detail = log.read_text(encoding='utf-8') if log.exists() else 'No runtime error log was produced.'
+            raise SystemExit('Frozen-app dependency test failed:\n'+detail)
+    if args.installer:
+        candidates = [Path(r'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'), Path(r'C:\Program Files (x86)\Inno Setup 7\ISCC.exe')]
+        compiler = shutil.which('ISCC.exe') or next((str(p) for p in candidates if p.exists()),None)
+        if not compiler:
+            raise SystemExit('Portable EXE built. Install Inno Setup to also build an installer.')
+        subprocess.run([compiler, '/DAppVersion='+VERSION, str(ROOT/'installer.iss')],check=True)
+    with (dist/'SHA256SUMS.txt').open('w',encoding='utf-8') as out:
+        for path in sorted(dist.glob('*.exe')):
+            out.write(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name+'\n')
+    freeze = subprocess.check_output([sys.executable,'-m','pip','freeze'],text=True)
+    (dist/'BUILD_DEPENDENCIES.txt').write_text(freeze,encoding='utf-8')
+    print('Built version',VERSION,'in',dist)
+
+
+if __name__=='__main__':
+    main()
+================================================================================
+END FILE: build_release.py
+================================================================================
+
+================================================================================
+FILE: build_windows.cmd
+================================================================================
+@echo off
+setlocal
+cd /d "%~dp0"
+py -3.13 --version >nul 2>&1
+if errorlevel 1 (
+  echo Building requires Python 3.13 64-bit on the publisher PC.
+  echo Get it from https://www.python.org/downloads/windows/
+  echo End users will NOT need Python.
+  pause
+  exit /b 1
+)
+if not exist .build-env\Scripts\python.exe py -3.13 -m venv .build-env
+if errorlevel 1 goto failed
+.build-env\Scripts\python.exe -m pip install --upgrade pip
+if errorlevel 1 goto failed
+.build-env\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-build.txt
+if errorlevel 1 goto failed
+.build-env\Scripts\python.exe build_release.py
+if errorlevel 1 goto failed
+start "" explorer.exe "%cd%\dist"
+echo Done. Test dist\FischPull.exe before sharing it.
+pause
+exit /b 0
+:failed
+echo Build failed. No release was published. Read the error above.
+pause
+exit /b 1
+================================================================================
+END FILE: build_windows.cmd
+================================================================================
+
+================================================================================
+FILE: installer.iss
+================================================================================
+#ifndef AppVersion
+#define AppVersion "1.0.0"
+#endif
+[Setup]
+AppId=FischPullApp
+AppName=Fisch Pull
+AppVersion={#AppVersion}
+DefaultDirName={localappdata}\Programs\FischPull
+DefaultGroupName=Fisch Pull
+PrivilegesRequired=lowest
+OutputDir=dist
+OutputBaseFilename=FischPull-Setup-{#AppVersion}
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+[Files]
+Source: "dist\FischPull.exe"; DestDir: "{app}"; Flags: ignoreversion
+[Icons]
+Name: "{group}\Fisch Pull"; Filename: "{app}\FischPull.exe"
+Name: "{autodesktop}\Fisch Pull"; Filename: "{app}\FischPull.exe"
+[Run]
+Filename: "{app}\FischPull.exe"; Description: "Open Fisch Pull"; Flags: nowait postinstall skipifsilent
+================================================================================
+END FILE: installer.iss
+================================================================================
+
+================================================================================
+FILE: requirements-build.txt
+================================================================================
+-r requirements.txt
+pyinstaller>=6.17,<7
+================================================================================
+END FILE: requirements-build.txt
+================================================================================
+
+================================================================================
+FILE: requirements.txt
+================================================================================
+numpy>=2.2,<3
+opencv-python>=4.12,<6
+mss>=10,<11
+================================================================================
+END FILE: requirements.txt
+================================================================================
+
+================================================================================
+FILE: src/app_paths.py
+================================================================================
+"""Writable user data never belongs in the frozen executable directory."""
+import json
+import os
+from pathlib import Path
+import shutil
+
+LOCAL = Path(os.environ.get('LOCALAPPDATA', Path.home() / 'AppData' / 'Local'))
+DATA_DIR = LOCAL / 'FischPull'
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def migrate_legacy():
+    legacy = LOCAL / 'FischPullApp'
+    names = ('fisch_settings.json', 'fisch_panel_settings.json',
+             'fisch_result_caught.png', 'fisch_result_lost.png')
+    migrated = []
+    for name in names:
+        source, destination = legacy / name, DATA_DIR / name
+        if not source.is_file() or destination.exists():
+            continue
+        try:
+            if source.suffix == '.json' and not isinstance(json.loads(source.read_text(encoding='utf-8')), dict):
+                continue
+            shutil.copy2(source, destination)
+            migrated.append(name)
+        except (OSError, ValueError):
+            # Migration must not prevent a fresh app from starting.
+            continue
+    return migrated
+================================================================================
+END FILE: src/app_paths.py
+================================================================================
+
+================================================================================
+FILE: src/app_version.py
+================================================================================
+VERSION = '1.0.0'
+================================================================================
+END FILE: src/app_version.py
+================================================================================
+
+================================================================================
+FILE: src/fisch_auto.py
+================================================================================
+from app_paths import DATA_DIR
+import time
+from tkinter import ttk, messagebox
+
+import fisch_recovery as recovery
+
+
+base = recovery.base
+_original_send = base.Mouse.send
+_auto_app = None
+
+
+def eligible(target, now):
+    released = target.get("_released_at")
+    return (
+        target["clicked"]
+        and released is not None
+        and now - released >= .200
+        and now - target["seen"] < .09
+        and not target.get("_auto_retry_used", False)
+    )
+
+
+def timed_send(mouse, flags, x=0, y=0):
+    result = _original_send(mouse, flags, x, y)
+    app = _auto_app
+
+    if app is None:
+        return result
+
+    now = time.perf_counter()
+
+    if flags == 0x0002:
+        with app.lock:
+            pending = [
+                t for t in app.tracks
+                if not t["clicked"]
+                and now - t["seen"] < .09
+                and now >= t["due"]
+            ]
+            target = min(
+                pending,
+                key=lambda t: t["due"],
+                default=None,
+            )
+            mouse._held_target = target
+
+            if target is not None:
+                target["_auto_retry_queued"] = False
+
+    elif flags == 0x0004:
+        with app.lock:
+            target = getattr(
+                mouse, "_held_target", None
+            )
+            if target is not None:
+                target["_released_at"] = now
+            mouse._held_target = None
+
+    return result
+
+
+class AutoMenu(recovery.RecoveryMenu):
+    def __init__(self, root):
+        global _auto_app
+
+        super().__init__(root)
+        _auto_app = self
+
+        root.title("Fisch PULL — one automatic retry")
+
+        self.auto_enabled = recovery.menu.tk.BooleanVar(
+            value=True
+        )
+        ttk.Checkbutton(
+            self.start.master,
+            text=(
+                "Allow one automatic retry "
+                "if PULL remains visible"
+            ),
+            variable=self.auto_enabled,
+            command=self.cancel_retry,
+        ).pack(anchor="w", pady=6)
+
+    def cancel_retry(self):
+        if self.auto_enabled.get():
+            return
+
+        with self.lock:
+            for target in self.tracks:
+                if target.get(
+                    "_auto_retry_queued", False
+                ):
+                    target["clicked"] = True
+                    target["_auto_retry_queued"] = False
+
+        self.recovery_text.set(
+            "Automatic retries disabled."
+        )
+
+    def poll(self):
+        super().poll()
+
+        if self.quit.is_set():
+            return
+
+        if (
+            not self.running
+            or not self.auto_enabled.get()
+            or not self.mouse.active()
+        ):
+            return
+
+        now = time.perf_counter()
+
+        with self.lock:
+            candidates = [
+                t for t in self.tracks
+                if eligible(t, now)
+            ]
+            if not candidates:
+                return
+
+            target = min(
+                candidates,
+                key=lambda t: t["_released_at"],
+            )
+
+            target["_auto_retry_used"] = True
+            target["_auto_retry_queued"] = True
+            target["clicked"] = False
+
+            # Preserve the normal delay after rescanning.
+            target["due"] = now + self.delay
+
+        self.recovery_text.set(
+            "PULL still visible after 200 ms. "
+            "One retry scheduled with your normal delay."
+        )
+        self.emit(
+            "automatic_retry",
+            "Same tracked button remained visible; "
+            "one retry scheduled.",
+        )
+
+
+
+# FISCH_PULL_DARK_UI_V1
+import tkinter as _ui_tk
+from tkinter import ttk as _ui_ttk
+
+_ui_old_init = AutoMenu.__init__
+_ui_old_emit = AutoMenu.emit
+
+
+def _ui_destination(app, widget):
+    if widget is app.start:
+        return "controls"
+    if widget is app.counter:
+        return "counter"
+
+    variable = (
+        str(widget.cget("textvariable"))
+        if "textvariable" in widget.keys() else ""
+    )
+
+    if variable == str(app.status):
+        return "status"
+    if variable == str(app.recovery_text):
+        return "controls"
+    if variable in (
+        str(app.area), str(app.saved_message)
+    ):
+        return "settings"
+
+    kind = widget.winfo_class()
+    text = (
+        str(widget.cget("text"))
+        if "text" in widget.keys() else ""
+    )
+
+    if (
+        kind in ("TEntry", "TCheckbutton")
+        or text.startswith("Delay")
+    ):
+        return "settings"
+
+    if kind == "TButton":
+        if text.startswith(("Select area", "Use whole")):
+            return "settings"
+        if text.startswith("Rescan"):
+            return "controls"
+        return "tools"
+
+    return None
+
+
+def _ui_dark_init(self, root):
+    self._ui_retry_count = 0
+
+    style = _ui_ttk.Style(root)
+    style.theme_use("clam")
+
+    bg = "#101214"
+    panel = "#181c1f"
+    edge = "#292f33"
+    text = "#eef2f3"
+    muted = "#8d989f"
+    accent = "#70cbbb"
+
+    style.configure(
+        ".",
+        background=bg,
+        foreground=text,
+        font=("Segoe UI", 10),
+    )
+    style.configure("TFrame", background=bg)
+    style.configure(
+        "TLabel", background=bg, foreground=text
+    )
+    style.configure(
+        "Muted.TLabel",
+        foreground=muted,
+        font=("Segoe UI", 9),
+    )
+    style.configure(
+        "Brand.TLabel",
+        foreground=text,
+        font=("Segoe UI", 17, "bold"),
+    )
+    style.configure(
+        "Accent.TLabel",
+        foreground=accent,
+        font=("Segoe UI", 9, "bold"),
+    )
+    style.configure(
+        "Value.TLabel", font=("Segoe UI", 18)
+    )
+    style.configure(
+        "TButton",
+        background=panel,
+        foreground=text,
+        bordercolor=edge,
+        lightcolor=edge,
+        darkcolor=edge,
+        padding=(10, 8),
+    )
+    style.map(
+        "TButton",
+        background=[
+            ("active", "#25332f"),
+            ("pressed", "#30483f"),
+        ],
+        foreground=[("disabled", muted)],
+    )
+    style.configure(
+        "TEntry",
+        fieldbackground=panel,
+        foreground=text,
+        insertcolor=text,
+        bordercolor=edge,
+        padding=6,
+    )
+    style.configure(
+        "TCheckbutton",
+        background=bg,
+        foreground=text,
+        padding=5,
+    )
+    style.map(
+        "TCheckbutton",
+        background=[("active", bg)],
+    )
+    style.configure(
+        "TNotebook", background=bg, borderwidth=0
+    )
+    style.configure(
+        "TNotebook.Tab",
+        background=panel,
+        foreground=muted,
+        padding=(12, 8),
+    )
+    style.map(
+        "TNotebook.Tab",
+        background=[("selected", "#24332f")],
+        foreground=[("selected", accent)],
+    )
+    style.configure("TSeparator", background=edge)
+
+    _ui_old_init(self, root)
+
+    root.title("Fisch Pull")
+    root.configure(background=bg)
+
+    height = max(
+        560, min(780, root.winfo_screenheight()-90)
+    )
+    root.geometry(f"370x{height}")
+
+    box = self.start.master
+    box.pack_configure(fill="both", expand=True)
+
+    existing = list(box.winfo_children())
+    for widget in existing:
+        widget.pack_forget()
+
+    header = _ui_ttk.Frame(box)
+    header.pack(fill="x", pady=(0, 12))
+
+    _ui_ttk.Label(
+        header,
+        text="Fisch Pull",
+        style="Brand.TLabel",
+    ).pack(side="left")
+
+    badge = _ui_tk.StringVar(value="STOPPED")
+    _ui_ttk.Label(
+        header,
+        textvariable=badge,
+        style="Accent.TLabel",
+    ).pack(side="right")
+
+    _ui_ttk.Separator(box).pack(
+        fill="x", pady=(0, 12)
+    )
+
+    _ui_ttk.Label(
+        box,
+        text="PIXEL TRACKING",
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    status_widget = next(
+        (
+            w for w in existing
+            if _ui_destination(self, w) == "status"
+        ),
+        None,
+    )
+    if status_widget:
+        status_widget.configure(wraplength=320)
+        status_widget.pack(
+            in_=box, fill="x", pady=(5, 12)
+        )
+
+    _ui_ttk.Label(
+        box,
+        text="LIVE PULL POSITIONS",
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    preview = _ui_tk.Canvas(
+        box,
+        width=326,
+        height=112,
+        background=panel,
+        highlightthickness=1,
+        highlightbackground=edge,
+    )
+    preview.pack(fill="x", pady=(5, 12))
+
+    statistics = _ui_ttk.Frame(box)
+    statistics.pack(fill="x", pady=(0, 10))
+
+    left = _ui_ttk.Frame(statistics)
+    right = _ui_ttk.Frame(statistics)
+    left.pack(side="left", fill="x", expand=True)
+    right.pack(side="right")
+
+    _ui_ttk.Label(
+        left,
+        text="CLICKS SENT",
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    self.counter.configure(font=("Segoe UI", 11))
+    self.counter.pack(
+        in_=left, anchor="w", pady=5
+    )
+
+    _ui_ttk.Label(
+        right,
+        text="SESSION TIME",
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    elapsed = _ui_tk.StringVar(value="00:00:00")
+    _ui_ttk.Label(
+        right,
+        textvariable=elapsed,
+        style="Value.TLabel",
+    ).pack(anchor="w")
+
+    retry_text = _ui_tk.StringVar(
+        value="Retries queued: 0"
+    )
+    _ui_ttk.Label(
+        box,
+        textvariable=retry_text,
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    _ui_ttk.Separator(box).pack(
+        fill="x", pady=12
+    )
+
+    tabs = _ui_ttk.Notebook(box)
+    tabs.pack(fill="both", expand=True)
+    places = {}
+
+    for key, title in [
+        ("controls", "Controls"),
+        ("settings", "Settings"),
+        ("tools", "Diagnostics"),
+    ]:
+        frame = _ui_ttk.Frame(
+            tabs, padding=(10, 12)
+        )
+        tabs.add(frame, text=title)
+        places[key] = frame
+
+    for widget in existing:
+        destination = _ui_destination(self, widget)
+        if destination not in places:
+            continue
+
+        if "wraplength" in widget.keys():
+            widget.configure(wraplength=292)
+
+        if widget.winfo_class() == "TCheckbutton":
+            widget.configure(
+                text="One automatic retry for a stuck PULL"
+            )
+
+        if widget.winfo_class() == "TEntry":
+            widget.pack(
+                in_=places[destination],
+                anchor="w",
+                pady=4,
+            )
+        else:
+            widget.pack(
+                in_=places[destination],
+                fill="x",
+                pady=4,
+            )
+
+    _ui_ttk.Label(
+        box,
+        text=(
+            "F1 Start/stop  ·  F5 Area  ·  "
+            "F6 Rescan  ·  F7 Snapshot"
+        ),
+        style="Muted.TLabel",
+        wraplength=325,
+    ).pack(anchor="w", pady=(12, 0))
+
+    pin = _ui_tk.BooleanVar(value=False)
+    _ui_ttk.Checkbutton(
+        places["settings"],
+        text="Keep menu on top",
+        variable=pin,
+        command=lambda: root.attributes(
+            "-topmost", pin.get()
+        ),
+    ).pack(anchor="w", pady=6)
+
+    started = time.perf_counter()
+
+    def tick():
+        if self.quit.is_set():
+            return
+
+        seconds = int(
+            time.perf_counter()-started
+        )
+        elapsed.set(
+            f"{seconds//3600:02d}:"
+            f"{seconds//60%60:02d}:"
+            f"{seconds%60:02d}"
+        )
+        retry_text.set(
+            f"Retries queued: {self._ui_retry_count}"
+        )
+        badge.set(
+            "ACTIVE"
+            if self.running and self.mouse.active()
+            else (
+                "WAITING"
+                if self.running else "STOPPED"
+            )
+        )
+
+        with self.lock:
+            region = dict(
+                self.region or self.saved_monitor
+            )
+            targets = [
+                dict(t) for t in self.tracks
+                if time.perf_counter()-t["seen"] < .09
+            ]
+
+        preview.delete("all")
+        width = max(1, preview.winfo_width())
+        height = max(1, preview.winfo_height())
+
+        preview.create_rectangle(
+            5, 5, width-5, height-5,
+            outline=edge,
+        )
+
+        shown = 0
+
+        for target in targets:
+            nx = (
+                target["x"]-region["left"]
+            ) / region["width"]
+            ny = (
+                target["y"]-region["top"]
+            ) / region["height"]
+
+            if not (0 <= nx <= 1 and 0 <= ny <= 1):
+                continue
+
+            x = 17 + nx * max(1, width-34)
+            y = 17 + ny * max(1, height-34)
+
+            # Preview colors do not match the click detector.
+            fill = (
+                "#234950"
+                if target["clicked"] else "#37b982"
+            )
+
+            preview.create_oval(
+                x-13, y-13, x+13, y+13,
+                fill=fill,
+                outline=accent,
+                width=1,
+            )
+            preview.create_text(
+                x, y,
+                text="PULL",
+                fill="#eef8f3",
+                font=("Segoe UI", 6, "bold"),
+            )
+            shown += 1
+
+        if not shown:
+            message = (
+                "Waiting for green PULL"
+                if self.running else
+                "Start to see detected PULL buttons"
+            )
+            preview.create_text(
+                width/2, height/2,
+                text=message,
+                fill=muted,
+                font=("Segoe UI", 9),
+            )
+
+        root.after(80, tick)
+
+    root.after(80, tick)
+
+
+def _ui_dark_emit(self, kind, text=""):
+    if kind == "automatic_retry":
+        self._ui_retry_count += 1
+    return _ui_old_emit(self, kind, text)
+
+
+AutoMenu.__init__ = _ui_dark_init
+AutoMenu.emit = _ui_dark_emit
+
+
+# FISCH_COMPACT_PANEL_V2
+import json as _panel_json
+import queue as _panel_queue
+import threading as _panel_threading
+from pathlib import Path as _PanelPath
+import tkinter as _panel_tk
+from tkinter import ttk as _panel_ttk
+from tkinter import messagebox as _panel_message
+
+_panel_init = globals().get(
+    "_ui_old_init", AutoMenu.__init__
+)
+_panel_stop = AutoMenu.stop
+_panel_toggle = AutoMenu.toggle
+
+_PANEL_DIR = DATA_DIR
+_PANEL_CONFIG = (
+    _PANEL_DIR / "fisch_panel_settings.json"
+)
+_PANEL_KEYS = (
+    "F1", "F2", "F3", "F4", "F10", "F11", "F12"
+)
+
+
+def _panel_vk(name):
+    if name not in _PANEL_KEYS:
+        raise ValueError(
+            "Choose an available function key."
+        )
+    return 0x6F + int(name[1:])
+
+
+def _panel_ratio(caught, lost):
+    if not caught + lost:
+        return "—"
+    return f"{100*caught/(caught+lost):.1f}%"
+
+
+class _ResultGate:
+    def __init__(self):
+        self.armed = False
+        self.clear_since = None
+        self.last_kind = None
+        self.hits = 0
+
+    def update(self, kind, now):
+        if kind is None:
+            if self.clear_since is None:
+                self.clear_since = now
+
+            if now - self.clear_since >= .75:
+                self.armed = True
+
+            self.last_kind = None
+            self.hits = 0
+            return None
+
+        self.clear_since = None
+
+        if kind == "ambiguous":
+            self.armed = False
+            self.last_kind = None
+            self.hits = 0
+            return None
+
+        self.hits = (
+            self.hits + 1
+            if kind == self.last_kind else 1
+        )
+        self.last_kind = kind
+
+        if self.armed and self.hits >= 2:
+            self.armed = False
+            return kind
+
+        return None
+
+
+def _panel_save(self):
+    try:
+        data = {'start': self._start_name, 'stop': self._stop_name, 'pinned': self._pin.get(), 'monitor': self.saved_monitor, 'pull_delay_enabled': self._pull_delay_enabled.get()}
+        temporary = _PANEL_CONFIG.with_suffix(
+            ".json.tmp"
+        )
+        temporary.write_text(
+            _panel_json.dumps(data, indent=2),
+            encoding="utf-8",
+        )
+        temporary.replace(_PANEL_CONFIG)
+
+    except Exception as error:
+        self.saved_message.set(
+            "Panel settings not saved: " + str(error)
+        )
+
+
+def _panel_apply(self):
+    try:
+        start = self._start_edit.get()
+        stop = self._stop_edit.get()
+        _panel_vk(start)
+        _panel_vk(stop)
+
+        if start == stop:
+            raise ValueError(
+                "Start and Stop must use different keys."
+            )
+
+        delay = int(self.delay_text.get())
+
+        if not 0 <= delay <= 5000:
+            raise ValueError(
+                "Delay must be 0–5000 milliseconds."
+            )
+
+    except ValueError as error:
+        _panel_message.showerror(
+            "Settings", str(error)
+        )
+        return False
+
+    self._start_name = start
+    self._stop_name = stop
+
+    with self.lock:
+        _delay_set(self, delay)
+
+    self.start.configure(
+        text="Start (" + start + ")"
+    )
+    self._stop_button.configure(
+        text="Stop (" + stop + ")"
+    )
+
+    self.save_settings()
+    _panel_save(self)
+
+    self.recovery_text.set("Hotkeys saved. PULL delay applies automatically.")
+    return True
+
+
+def _panel_start(self):
+    if (
+        self.running
+        or self.selecting
+        or not _panel_apply(self)
+    ):
+        return
+
+    _panel_toggle(self)
+
+    if self.running:
+        self._session_at = time.perf_counter()
+        self._result_epoch += 1
+
+    self.start.configure(
+        text="Start (" + self._start_name + ")"
+    )
+
+
+def _panel_stop_now(self):
+    if self._session_at is not None:
+        self._session_elapsed += (
+            time.perf_counter() - self._session_at
+        )
+        self._session_at = None
+
+    self._result_epoch += 1
+    _panel_stop(self)
+
+    if hasattr(self, "_stop_button"):
+        self.start.configure(
+            text="Start (" + self._start_name + ")"
+        )
+
+
+def _panel_toggle_now(self):
+    if self.running:
+        _panel_stop_now(self)
+    else:
+        _panel_start(self)
+
+
+
+
+
+
+def _panel_result_worker(self):
+    gate = _ResultGate()
+    epoch = -1
+
+    try:
+        with base.CAPTURE() as capture:
+            monitor = dict(capture.monitors[1])
+            scale = min(
+                1, 960 / monitor["width"]
+            )
+
+            while not self.quit.is_set():
+                began = time.perf_counter()
+
+                with self.lock:
+                    running = self.running
+                    current_epoch = self._result_epoch
+                    templates = dict(
+                        self._result_templates
+                    )
+
+                if epoch != current_epoch:
+                    gate = _ResultGate()
+                    epoch = current_epoch
+
+                if (
+                    not running
+                    or len(templates) != 2
+                    or not self.mouse.active()
+                ):
+                    self.quit.wait(.25)
+                    continue
+
+                frame = base.np.array(
+                    capture.grab(monitor)
+                )[:, :, :3]
+
+                gray = base.cv2.cvtColor(
+                    frame,
+                    base.cv2.COLOR_BGR2GRAY,
+                )
+                gray = base.cv2.resize(
+                    gray,
+                    (
+                        round(monitor["width"] * scale),
+                        round(monitor["height"] * scale),
+                    ),
+                )
+
+                hits = []
+
+                for kind, template in templates.items():
+                    if (
+                        template.shape[0] > gray.shape[0]
+                        or template.shape[1] > gray.shape[1]
+                    ):
+                        continue
+
+                    scores = base.cv2.matchTemplate(
+                        gray,
+                        template,
+                        base.cv2.TM_CCOEFF_NORMED,
+                    )
+                    score = base.cv2.minMaxLoc(
+                        scores
+                    )[1]
+
+                    if score >= .90:
+                        hits.append(kind)
+
+                kind = (
+                    hits[0] if len(hits) == 1
+                    else (
+                        "ambiguous" if hits else None
+                    )
+                )
+
+                event = gate.update(
+                    kind, time.perf_counter()
+                )
+
+                with self.lock:
+                    valid = (
+                        self.running
+                        and epoch == self._result_epoch
+                    )
+
+                if event and valid:
+                    self.emit(
+                        "result_" + event, str(epoch)
+                    )
+
+                self.quit.wait(
+                    max(
+                        .01,
+                        .25 - (
+                            time.perf_counter() - began
+                        ),
+                    )
+                )
+
+    except Exception as error:
+        self.emit("result_error", str(error))
+
+
+def _panel_init_new(self, root):
+    self._session_at = None
+    self._session_elapsed = 0
+    self._result_epoch = 0
+    self._result_templates = {}
+    self._caught = 0
+    self._lost = 0
+    self._retry_count = 0
+    self._ui_retry_count = 0
+    self._start_name = "F3"
+    self._stop_name = "F4"
+    self._panel_next = 0
+
+    _panel_init(self, root)
+
+    old_box = self.start.master
+    old_box.destroy()
+
+    root.title("Fisch Pull")
+    root.configure(background="#101214")
+    root.geometry("360x680")
+    root.resizable(False, True)
+
+    style = _panel_ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(
+        ".",
+        background="#101214",
+        foreground="#edf2f2",
+        font=("Segoe UI", 9),
+    )
+    style.configure(
+        "TFrame", background="#101214"
+    )
+    style.configure(
+        "TLabel",
+        background="#101214",
+        foreground="#edf2f2",
+    )
+    style.configure(
+        "Muted.TLabel", foreground="#94a0a6"
+    )
+    style.configure(
+        "TButton",
+        background="#1c2326",
+        foreground="#edf2f2",
+        padding=6,
+    )
+    style.map(
+        "TButton",
+        background=[("active", "#2a3d36")],
+    )
+    style.configure(
+        "TEntry",
+        fieldbackground="#1c2326",
+        foreground="#edf2f2",
+        insertcolor="white",
+    )
+    style.configure(
+        "TCombobox",
+        fieldbackground="#1c2326",
+        foreground="#edf2f2",
+    )
+    style.map(
+        "TCombobox",
+        fieldbackground=[("readonly", "#1c2326")],
+        foreground=[("readonly", "#edf2f2")],
+    )
+    style.configure(
+        "TCheckbutton",
+        background="#101214",
+        foreground="#edf2f2",
+    )
+    style.map(
+        "TCheckbutton",
+        background=[("active", "#101214")],
+    )
+    style.configure(
+        "TNotebook",
+        background="#101214",
+        borderwidth=0,
+    )
+    style.configure(
+        "TNotebook.Tab",
+        background="#1c2326",
+        foreground="#94a0a6",
+        padding=(12, 7),
+    )
+    style.map(
+        "TNotebook.Tab",
+        background=[("selected", "#2a3d36")],
+        foreground=[("selected", "#70cbbb")],
+    )
+
+    box = _panel_ttk.Frame(
+        root, padding=14
+    )
+    box.pack(fill="both", expand=True)
+
+    _panel_ttk.Label(
+        box,
+        text="Fisch Pull",
+        font=("Segoe UI", 17, "bold"),
+    ).pack(anchor="w")
+
+    _panel_ttk.Label(
+        box,
+        textvariable=self.status,
+        wraplength=325,
+    ).pack(fill="x", pady=5)
+
+    self._clock = _panel_tk.StringVar(
+        value="Session 00:00:00"
+    )
+    _panel_ttk.Label(
+        box,
+        textvariable=self._clock,
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    self._mini = _panel_tk.Canvas(
+        box,
+        height=78,
+        bg="#181c1f",
+        highlightthickness=1,
+        highlightbackground="#293237",
+    )
+    self._mini.pack(fill="x", pady=8)
+
+    self._stats_text = _panel_tk.StringVar(
+        value="Caught 0     Lost 0     Success —"
+    )
+    _panel_ttk.Label(
+        box,
+        textvariable=self._stats_text,
+        font=("Segoe UI", 11),
+    ).pack(anchor="w")
+
+    self._result_note = _panel_tk.StringVar(value='Auto counts require previously saved result templates.')
+    _panel_ttk.Label(
+        box,
+        textvariable=self._result_note,
+        wraplength=325,
+        style="Muted.TLabel",
+    ).pack(anchor="w", pady=4)
+
+    self.counter = _panel_ttk.Label(
+        box,
+        text="Clicks sent: 0  |  Retries queued: 0",
+        style="Muted.TLabel",
+    )
+    self.counter.pack(
+        anchor="w", pady=(0, 6)
+    )
+
+    actions = _panel_ttk.Frame(box)
+    actions.pack(fill="x", pady=3)
+
+    self.start = _panel_ttk.Button(
+        actions,
+        text="Start (F3)",
+        command=lambda: _panel_start(self),
+    )
+    self.start.pack(
+        side="left",
+        fill="x",
+        expand=True,
+        padx=(0, 3),
+    )
+
+    self._stop_button = _panel_ttk.Button(
+        actions,
+        text="Stop (F4)",
+        command=self.stop,
+    )
+    self._stop_button.pack(
+        side="left",
+        fill="x",
+        expand=True,
+        padx=(3, 0),
+    )
+
+    tabs = _panel_ttk.Notebook(box)
+    tabs.pack(
+        fill="both", expand=True, pady=8
+    )
+
+    settings = _panel_ttk.Frame(tabs)
+    tools = _panel_ttk.Frame(
+        tabs, padding=8
+    )
+    tabs.add(settings, text="Settings")
+    tabs.add(tools, text="Diagnostics")
+
+    canvas = _panel_tk.Canvas(
+        settings,
+        bg="#101214",
+        highlightthickness=0,
+    )
+    scrollbar = _panel_ttk.Scrollbar(
+        settings,
+        orient="vertical",
+        command=canvas.yview,
+    )
+    scrollbar.pack(
+        side="right", fill="y"
+    )
+    canvas.pack(
+        side="left", fill="both", expand=True
+    )
+    canvas.configure(
+        yscrollcommand=scrollbar.set
+    )
+
+    form = _panel_ttk.Frame(
+        canvas, padding=8
+    )
+    window = canvas.create_window(
+        0, 0, window=form, anchor="nw"
+    )
+    form.bind(
+        "<Configure>",
+        lambda event: canvas.configure(
+            scrollregion=canvas.bbox("all")
+        ),
+    )
+    canvas.bind(
+        "<Configure>",
+        lambda event: canvas.itemconfigure(
+            window, width=event.width
+        ),
+    )
+
+    self._pull_delay_enabled = _panel_tk.BooleanVar(value=True)
+    _panel_ttk.Checkbutton(form, text="Apply PULL delay",
+        variable=self._pull_delay_enabled).pack(anchor="w", pady=4)
+    _panel_ttk.Label(
+        form,
+        text="Delay after PULL appears (ms)",
+    ).pack(anchor="w")
+
+    _panel_ttk.Entry(
+        form,
+        textvariable=self.delay_text,
+        width=10,
+    ).pack(anchor="w", pady=4)
+
+    keys = _panel_ttk.Frame(form)
+    keys.pack(fill="x", pady=3)
+
+    self._start_edit = _panel_tk.StringVar(
+        value="F3"
+    )
+    self._stop_edit = _panel_tk.StringVar(
+        value="F4"
+    )
+
+    _panel_ttk.Label(
+        keys, text="Start "
+    ).pack(side="left")
+    _panel_ttk.Combobox(
+        keys,
+        textvariable=self._start_edit,
+        values=_PANEL_KEYS,
+        state="readonly",
+        width=5,
+    ).pack(side="left")
+
+    _panel_ttk.Label(
+        keys, text="  Stop "
+    ).pack(side="left")
+    _panel_ttk.Combobox(
+        keys,
+        textvariable=self._stop_edit,
+        values=_PANEL_KEYS,
+        state="readonly",
+        width=5,
+    ).pack(side="left")
+
+    _panel_ttk.Button(
+        form,
+        text="Apply delay and keys",
+        command=lambda: _panel_apply(self),
+    ).pack(fill="x", pady=4)
+
+    _panel_ttk.Button(
+        form,
+        text="Select scan area (F5)",
+        command=self.select,
+    ).pack(fill="x", pady=3)
+
+    _panel_ttk.Button(
+        form,
+        text="Use whole primary screen",
+        command=self.reset,
+    ).pack(fill="x", pady=3)
+
+    _panel_ttk.Label(
+        form,
+        textvariable=self.area,
+        wraplength=280,
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    _panel_ttk.Checkbutton(
+        form,
+        text="Retry a stuck PULL once",
+        variable=self.auto_enabled,
+        command=self.cancel_retry,
+    ).pack(anchor="w", pady=4)
+
+    self._pin = _panel_tk.BooleanVar(
+        value=False
+    )
+    _panel_ttk.Checkbutton(
+        form,
+        text="Keep menu on top",
+        variable=self._pin,
+        command=lambda: (
+            root.attributes(
+                "-topmost", self._pin.get()
+            ),
+            _panel_save(self),
+        ),
+    ).pack(anchor="w")
+
+    _panel_ttk.Button(
+        form,
+        text="Rescan current PULL (F6)",
+        command=self.rescan,
+    ).pack(fill="x", pady=4)
+
+
+
+
+    _panel_ttk.Label(
+        form,
+        textvariable=self.saved_message,
+        wraplength=280,
+        style="Muted.TLabel",
+    ).pack(anchor="w", pady=4)
+
+    _panel_ttk.Button(
+        tools,
+        text="Open detector preview",
+        command=self.open_diagnostics,
+    ).pack(fill="x", pady=3)
+
+    _panel_ttk.Button(
+        tools,
+        text="Save diagnostic report",
+        command=self.save_report,
+    ).pack(fill="x", pady=3)
+
+    _panel_ttk.Button(
+        tools,
+        text="Save snapshot (F7)",
+        command=self.manual_snapshot,
+    ).pack(fill="x", pady=3)
+
+    _panel_ttk.Label(
+        box,
+        textvariable=self.recovery_text,
+        wraplength=325,
+        style="Muted.TLabel",
+    ).pack(anchor="w")
+
+    self._panel_footer = _panel_tk.StringVar(
+        value="F3 Start · F4 Stop · F5 Area · Esc Quit"
+    )
+    _panel_ttk.Label(
+        box,
+        textvariable=self._panel_footer,
+        wraplength=325,
+        style="Muted.TLabel",
+    ).pack(anchor="w", pady=(5, 0))
+
+    try:
+        config = (
+            _panel_json.loads(
+                _PANEL_CONFIG.read_text(
+                    encoding="utf-8"
+                )
+            )
+            if _PANEL_CONFIG.exists() else {}
+        )
+        self._pull_delay_enabled.set(config.get("pull_delay_enabled", True) is not False)
+
+        start = config.get("start", "F3")
+        stop = config.get("stop", "F4")
+        _panel_vk(start)
+        _panel_vk(stop)
+
+        if start != stop:
+            self._start_name = start
+            self._stop_name = stop
+            self._start_edit.set(start)
+            self._stop_edit.set(stop)
+
+        self._pin.set(
+            config.get("pinned") is True
+        )
+        root.attributes(
+            "-topmost", self._pin.get()
+        )
+
+        if config.get("monitor") == self.saved_monitor:
+            scale = min(
+                1,
+                960 / self.saved_monitor["width"],
+            )
+
+            for kind in ("caught", "lost"):
+                path = _PANEL_DIR / (
+                    "fisch_result_" + kind + ".png"
+                )
+                image = (
+                    base.cv2.imread(
+                        str(path),
+                        base.cv2.IMREAD_GRAYSCALE,
+                    )
+                    if path.exists() else None
+                )
+
+                if (
+                    image is not None
+                    and image.size
+                    and float(image.std()) >= 8
+                ):
+                    h, w = image.shape
+                    self._result_templates[kind] = (
+                        base.cv2.resize(
+                            image,
+                            (
+                                max(12, round(w*scale)),
+                                max(6, round(h*scale)),
+                            ),
+                        )
+                    )
+
+    except Exception:
+        self.saved_message.set(
+            "Panel defaults loaded. "
+            "Check calibration and keys."
+        )
+
+    if len(self._result_templates) == 2:
+        self._result_note.set(
+            "Automatic result-message counts ready."
+        )
+
+    self.start.configure(
+        text="Start (" + self._start_name + ")"
+    )
+    self._stop_button.configure(
+        text="Stop (" + self._stop_name + ")"
+    )
+
+    _panel_threading.Thread(
+        target=lambda: _panel_result_worker(self),
+        daemon=True,
+    ).start()
+
+
+def _panel_poll(self):
+    if self.quit.is_set():
+        return
+
+    while True:
+        try:
+            kind, text = self.events.get_nowait()
+        except _panel_queue.Empty:
+            break
+
+        if kind == "click":
+            self.count += 1
+
+        elif kind == "automatic_retry":
+            self._retry_count += 1
+
+        elif kind in (
+            "result_caught", "result_lost"
+        ):
+            if (
+                self.running
+                and text == str(self._result_epoch)
+            ):
+                if kind == "result_caught":
+                    self._caught += 1
+                else:
+                    self._lost += 1
+
+        elif kind == "result_error":
+            self._result_note.set(
+                "Auto count unavailable: " + text
+            )
+
+        elif kind == "error":
+            self.stop()
+            self.start.configure(state="disabled")
+            self.status.set(
+                "Input/capture error. "
+                "Restart after resolving it."
+            )
+            _panel_message.showerror(
+                "Fisch Pull", text
+            )
+
+    while True:
+        try:
+            self.recovery_text.set(
+                self.notices.get_nowait()
+            )
+        except _panel_queue.Empty:
+            break
+
+    active = self.mouse.active()
+    focused = self.root.focus_get()
+    editing = (
+        not active
+        and focused is not None
+        and focused.winfo_class()
+        in ("TEntry", "TCombobox", "Entry")
+    )
+
+    actions = [(_panel_vk(self._start_name), lambda: _panel_start(self)), (_panel_vk(self._stop_name), self.stop), (116, self.select), (117, self.rescan), (118, self.manual_snapshot), (27, self.close)]
+
+    for key, action in actions:
+        down = bool(
+            self.mouse.api.GetAsyncKeyState(key)
+            & 0x8000
+        )
+        previous = self.keys.get(key, False)
+        self.keys[key] = down
+
+        if (
+            down
+            and not previous
+            and not self.selecting
+            and not editing
+        ):
+            action()
+            if self.quit.is_set():
+                return
+
+    now = time.perf_counter()
+    active = self.mouse.active()
+
+    if (
+        self.running
+        and active
+        and self.auto_enabled.get()
+    ):
+        with self.lock:
+            candidates = [
+                t for t in self.tracks
+                if eligible(t, now)
+            ]
+
+            if candidates:
+                target = min(
+                    candidates,
+                    key=lambda t: t["_released_at"],
+                )
+                target.update(
+                    _auto_retry_used=True,
+                    _auto_retry_queued=True,
+                    clicked=False,
+                    due=now + self.delay,
+                )
+
+        if candidates:
+            self.emit(
+                "automatic_retry",
+                "One normal-delay retry scheduled.",
+            )
+
+    with self.lock:
+        ids = {
+            id(t) for t in self.tracks
+        }
+        stuck = [
+            id(t) for t in self.tracks
+            if now-t["seen"] < .09
+            and now > t["due"] + .8
+        ]
+
+    self.stalled.intersection_update(ids)
+    fresh = [
+        identity for identity in stuck
+        if identity not in self.stalled
+    ]
+
+    if (
+        self.running
+        and fresh
+        and now-self.last_auto_snapshot >= 5
+    ):
+        self.stalled.update(fresh)
+        self.last_auto_snapshot = now
+        self.request_snapshot(
+            "PULL remained visible after deadline"
+        )
+
+    if now >= self._panel_next:
+        self._panel_next = now + .10
+
+        elapsed = self._session_elapsed + (
+            now-self._session_at
+            if self._session_at is not None else 0
+        )
+        seconds = int(elapsed)
+
+        self._clock.set(
+            f"Session {seconds//3600:02d}:"
+            f"{seconds//60%60:02d}:"
+            f"{seconds%60:02d}"
+        )
+        self._stats_text.set(
+            f"Caught {self._caught}     "
+            f"Lost {self._lost}     "
+            "Success "
+            + _panel_ratio(
+                self._caught, self._lost
+            )
+        )
+        self.counter.configure(
+            text=(
+                f"Clicks sent: {self.count}  |  "
+                f"Retries queued: {self._retry_count}"
+            )
+        )
+        self._panel_footer.set(
+            f"{self._start_name} Start · "
+            f"{self._stop_name} Stop · "
+            "F5 Area · Esc Quit"
+        )
+
+        with self.lock:
+            region = dict(
+                self.region or self.saved_monitor
+            )
+            targets = [
+                dict(t) for t in self.tracks
+                if now-t["seen"] < .09
+            ]
+
+        if self.running:
+            self.status.set(
+                "Paused: return to Roblox."
+                if not active else (
+                    "Tracking green PULL."
+                    if targets else
+                    "Scanning for green PULL."
+                )
+            )
+
+        canvas = self._mini
+        canvas.delete("all")
+
+        width = max(1, canvas.winfo_width())
+        height = max(1, canvas.winfo_height())
+        shown = 0
+
+        for target in targets:
+            nx = (
+                target["x"]-region["left"]
+            ) / region["width"]
+            ny = (
+                target["y"]-region["top"]
+            ) / region["height"]
+
+            if not (
+                0 <= nx <= 1
+                and 0 <= ny <= 1
+            ):
+                continue
+
+            x = 15 + nx*(width-30)
+            y = 15 + ny*(height-30)
+
+            canvas.create_oval(
+                x-12, y-12, x+12, y+12,
+                fill=(
+                    "#234950"
+                    if target["clicked"]
+                    else "#37b982"
+                ),
+                outline="#70cbbb",
+            )
+            canvas.create_text(
+                x, y,
+                text="PULL",
+                fill="white",
+                font=("Segoe UI", 6, "bold"),
+            )
+            shown += 1
+
+        if not shown:
+            canvas.create_text(
+                width/2, height/2,
+                text=(
+                    "Waiting for PULL"
+                    if self.running else "Stopped"
+                ),
+                fill="#94a0a6",
+            )
+
+        if self.preview_enabled.is_set():
+            with self.diag_lock:
+                frame = self.preview_frame
+                ms = self.scan_ms
+                count = self.matches
+
+            self.diag_text.set(
+                f"Detector {ms:.1f} ms | "
+                f"recognized {count} | "
+                f"clicks {self.count}"
+            )
+
+            if frame is not None:
+                try:
+                    ok, encoded = (
+                        base.cv2.imencode(".ppm", frame)
+                    )
+                    if ok:
+                        photo = _panel_tk.PhotoImage(
+                            data=encoded.tobytes(),
+                            format="PPM",
+                        )
+                        self.preview_label.configure(
+                            image=photo, text=""
+                        )
+                        self.preview_label.image = photo
+
+                except Exception as error:
+                    self.diag_text.set(str(error))
+
+    self.root.after(40, self.poll)
+
+
+AutoMenu.__init__ = _panel_init_new
+AutoMenu.stop = _panel_stop_now
+AutoMenu.toggle = _panel_toggle_now
+AutoMenu.poll = _panel_poll
+
+
+# FISCH_LIVE_DELAY_V1
+_delay_previous_init = AutoMenu.__init__
+
+
+
+def _delay_set(self, milliseconds):
+    delay = milliseconds / 1000
+    now = time.perf_counter()
+
+    with self.lock:
+        self.delay = delay
+
+        for target in self.tracks:
+            if not target["clicked"]:
+                origin = target.get("_hover_since")
+                target["due"] = (
+                    origin if origin is not None else now
+                ) + max(.025, delay)
+
+    if hasattr(self, "_delay_feedback"):
+        self._delay_feedback.set(
+            f"{milliseconds} ms on the verified "
+            "PULL before clicking. Auto-applied."
+        )
+
+
+
+def _delay_commit(self):
+    self._delay_job = None
+
+    if self.quit.is_set():
+        return
+
+    try:
+        value = int(self.delay_text.get())
+        if not 0 <= value <= 5000:
+            raise ValueError
+
+    except ValueError:
+        self._delay_feedback.set(
+            "Enter 0–5000 whole milliseconds. "
+            "Last valid delay stays active."
+        )
+        return
+
+    _delay_set(self, value)
+    self.save_settings()
+    _panel_save(self)
+
+
+def _delay_changed(self, *unused):
+    if self._delay_job is not None:
+        self.root.after_cancel(self._delay_job)
+
+    self._delay_job = self.root.after(
+        250, lambda: _delay_commit(self)
+    )
+
+
+def _delay_init(self, root):
+    _delay_previous_init(self, root)
+
+    self._delay_job = None
+    self._delay_feedback = _panel_tk.StringVar()
+
+    if hasattr(self, "_pull_delay_enabled"):
+        self._pull_delay_enabled.set(True)
+
+    widgets = list(root.winfo_children())
+    entry = None
+
+    while widgets:
+        widget = widgets.pop()
+        widgets.extend(widget.winfo_children())
+
+        keys = widget.keys()
+        text = (
+            str(widget.cget("text"))
+            if "text" in keys else ""
+        )
+
+        if (
+            widget.winfo_class() == "TCheckbutton"
+            and text == "Apply PULL delay"
+        ):
+            widget.destroy()
+
+        elif (
+            widget.winfo_class() == "TButton"
+            and text == "Apply delay and keys"
+        ):
+            widget.configure(text="Apply hotkeys")
+
+        elif (
+            widget.winfo_class() == "TEntry"
+            and str(widget.cget("textvariable"))
+            == str(self.delay_text)
+        ):
+            entry = widget
+
+    if entry is not None:
+        _panel_ttk.Label(
+            entry.master,
+            textvariable=self._delay_feedback,
+            wraplength=275,
+            style="Muted.TLabel",
+        ).pack(
+            after=entry,
+            anchor="w",
+            pady=(0, 4),
+        )
+
+    self.delay_text.trace_add(
+        "write",
+        lambda *args: _delay_changed(self, *args),
+    )
+    _delay_commit(self)
+
+
+AutoMenu.__init__ = _delay_init
+
+
+# FISCH_HOVER_UI_V1
+_hover_old_init = AutoMenu.__init__
+
+
+def _hover_ui_init(self, root):
+    _hover_old_init(self, root)
+    widgets = list(root.winfo_children())
+
+    while widgets:
+        widget = widgets.pop()
+        widgets.extend(widget.winfo_children())
+
+        if (
+            "text" in widget.keys()
+            and str(widget.cget("text")).startswith(
+                "Delay after PULL"
+            )
+        ):
+            widget.configure(
+                text="Hover on PULL before clicking (ms)"
+            )
+
+
+AutoMenu.__init__ = _hover_ui_init
+
+
+if __name__ == "__main__":
+    try:
+        base.Mouse.send = timed_send
+        base.detect = recovery.detect_with_snapshots
+        base.App = AutoMenu
+        base.main()
+
+    except Exception:
+        import traceback
+        messagebox.showerror(
+            "Fisch PULL",
+            traceback.format_exc(),
+        )
+================================================================================
+END FILE: src/fisch_auto.py
+================================================================================
+
+================================================================================
+FILE: src/fisch_menu.py
+================================================================================
+from app_paths import DATA_DIR
+import json
+import threading
+import time
+from collections import deque
+from pathlib import Path
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+import fisch_tracking as base
+
+
+SETTINGS = DATA_DIR / 'fisch_settings.json'
+REPORT = DATA_DIR / 'fisch_diagnostics.json'
+
+_original_detect = base.detect
+_app = None
+
+
+def valid_settings(data, monitor):
+    if not isinstance(data, dict):
+        return 200, None
+
+    delay = data.get("delay_ms", 200)
+    if type(delay) is not int or not 0 <= delay <= 5000:
+        delay = 200
+
+    region = data.get("region")
+    if data.get("monitor") != monitor:
+        return delay, None
+
+    if region is not None:
+        keys = ("left", "top", "width", "height")
+
+        if not isinstance(region, dict):
+            return delay, None
+
+        if not all(
+            type(region.get(k)) is int for k in keys
+        ):
+            return delay, None
+
+        x, y, w, h = [region[k] for k in keys]
+        if not (
+            w > 0 and h > 0
+            and monitor["left"] <= x
+            and monitor["top"] <= y
+            and x+w <= monitor["left"]+monitor["width"]
+            and y+h <= monitor["top"]+monitor["height"]
+        ):
+            return delay, None
+
+        region = {k: region[k] for k in keys}
+
+    return delay, region
+
+
+def observed_detect(frame):
+    started = time.perf_counter()
+    result = _original_detect(frame)
+    app = _app
+
+    if app is not None:
+        with app.diag_lock:
+            app.scan_ms = (
+                time.perf_counter()-started
+            ) * 1000
+            app.matches = len(result)
+
+        if (
+            app.preview_enabled.is_set()
+            and started >= app.next_preview
+        ):
+            app.next_preview = started + .2
+
+            try:
+                h, w = frame.shape[:2]
+                scale = min(1, 720/w, 400/h)
+                small = base.cv2.resize(
+                    frame,
+                    (
+                        max(1, round(w*scale)),
+                        max(1, round(h*scale)),
+                    ),
+                )
+
+                for x, y, radius, score in result:
+                    center = (
+                        round(x*scale), round(y*scale)
+                    )
+                    base.cv2.circle(
+                        small,
+                        center,
+                        max(2, round(radius*scale)),
+                        (0, 255, 0),
+                        2,
+                    )
+                    base.cv2.putText(
+                        small,
+                        f"PULL {score:.2f}",
+                        center,
+                        base.cv2.FONT_HERSHEY_SIMPLEX,
+                        .45,
+                        (0, 255, 0),
+                        1,
+                    )
+
+                with app.diag_lock:
+                    app.preview_frame = small
+
+            except Exception as error:
+                with app.diag_lock:
+                    app.preview_error = str(error)
+
+    return result
+
+
+class SavedMenu(base.App):
+    def __init__(self, root):
+        global _app
+
+        self.diag_lock = threading.Lock()
+        self.preview_enabled = threading.Event()
+        self.next_preview = 0
+        self.preview_frame = None
+        self.preview_error = ""
+        self.scan_ms = 0
+        self.matches = 0
+        self.log = deque(maxlen=200)
+        self.diag_window = None
+        self.next_status = 0
+
+        with base.CAPTURE() as capture:
+            self.saved_monitor = dict(
+                capture.monitors[1]
+            )
+
+        _app = self
+        super().__init__(root)
+
+        root.title("Fisch PULL — saved settings")
+        box = self.start.master
+
+        self.saved_message = tk.StringVar(
+            value=(
+                "Settings save automatically "
+                "when stopping or closing."
+            )
+        )
+        ttk.Label(
+            box,
+            textvariable=self.saved_message,
+            wraplength=330,
+        ).pack(anchor="w", pady=5)
+
+        ttk.Button(
+            box,
+            text="Diagnostics",
+            command=self.open_diagnostics,
+        ).pack(fill="x", pady=4)
+
+        ttk.Button(
+            box,
+            text="Save diagnostic report",
+            command=self.save_report,
+        ).pack(fill="x", pady=4)
+
+        try:
+            if SETTINGS.exists():
+                data = json.loads(
+                    SETTINGS.read_text(encoding="utf-8")
+                )
+                delay, region = valid_settings(
+                    data, self.saved_monitor
+                )
+                self.delay_text.set(str(delay))
+
+                with self.lock:
+                    self.delay = delay/1000
+                    self.region = region
+
+                if region:
+                    self.area.set(
+                        f"Restored area: "
+                        f"{region['width']} x "
+                        f"{region['height']}"
+                    )
+
+                self.saved_message.set(
+                    "Settings restored. "
+                    "Automation starts stopped."
+                )
+
+        except Exception:
+            self.saved_message.set(
+                "Could not read saved settings; "
+                "using defaults."
+            )
+
+    def save_settings(self):
+        try:
+            delay = int(self.delay_text.get())
+            if not 0 <= delay <= 5000:
+                return
+
+            with self.lock:
+                region = (
+                    dict(self.region)
+                    if self.region else None
+                )
+
+            data = {
+                "delay_ms": delay,
+                "region": region,
+                "monitor": self.saved_monitor,
+            }
+
+            temporary = SETTINGS.with_suffix(
+                ".json.tmp"
+            )
+            temporary.write_text(
+                json.dumps(data, indent=2),
+                encoding="utf-8",
+            )
+            temporary.replace(SETTINGS)
+            self.saved_message.set("Settings saved.")
+
+        except Exception as error:
+            self.saved_message.set(
+                "Settings not saved: " + str(error)
+            )
+
+    def toggle(self):
+        super().toggle()
+        self.save_settings()
+
+    def stop(self):
+        super().stop()
+        self.save_settings()
+
+    def reset(self):
+        super().reset()
+        self.save_settings()
+
+    def select_finish(self):
+        super().select_finish()
+        self.save_settings()
+
+    def close(self):
+        self.preview_enabled.clear()
+        super().close()
+
+    def emit(self, kind, text=""):
+        with self.diag_lock:
+            self.log.append({
+                "time": time.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "event": kind,
+                "detail": text,
+            })
+        super().emit(kind, text)
+
+    def open_diagnostics(self):
+        if (
+            self.diag_window is not None
+            and self.diag_window.winfo_exists()
+        ):
+            self.diag_window.lift()
+            return
+
+        win = tk.Toplevel(self.root)
+        self.diag_window = win
+        win.title(
+            "Detector preview — return focus to Roblox"
+        )
+        win.attributes("-topmost", True)
+
+        ttk.Label(
+            win,
+            text=(
+                "Green circles show recognized buttons. "
+                "Keep this window away from PULL."
+            ),
+        ).pack(padx=10, pady=6)
+
+        self.preview_label = ttk.Label(
+            win,
+            text=(
+                "Return to Roblox with F1 enabled "
+                "to see the preview."
+            ),
+        )
+        self.preview_label.pack(padx=10, pady=5)
+
+        self.diag_text = tk.StringVar()
+        ttk.Label(
+            win,
+            textvariable=self.diag_text,
+            wraplength=700,
+            justify="left",
+        ).pack(anchor="w", padx=10, pady=8)
+
+        def hide():
+            self.preview_enabled.clear()
+            win.destroy()
+            self.diag_window = None
+
+        win.protocol("WM_DELETE_WINDOW", hide)
+        self.preview_enabled.set()
+
+    def save_report(self):
+        try:
+            with self.diag_lock:
+                data = {
+                    "scan_ms": round(self.scan_ms, 2),
+                    "recognized_buttons": self.matches,
+                    "events": list(self.log),
+                }
+
+            REPORT.write_text(
+                json.dumps(data, indent=2),
+                encoding="utf-8",
+            )
+            messagebox.showinfo(
+                "Report saved", str(REPORT)
+            )
+
+        except Exception as error:
+            messagebox.showerror(
+                "Report", str(error)
+            )
+
+    def poll(self):
+        super().poll()
+
+        if (
+            self.quit.is_set()
+            or time.perf_counter() < self.next_status
+        ):
+            return
+
+        self.next_status = time.perf_counter() + .2
+
+        with self.lock:
+            running = self.running
+            tracks = [dict(t) for t in self.tracks]
+
+        now = time.perf_counter()
+        visible = [
+            t for t in tracks
+            if now-t["seen"] < .09
+        ]
+        pending = [
+            t for t in visible if not t["clicked"]
+        ]
+
+        if running:
+            if not self.mouse.active():
+                self.status.set(
+                    "Paused: return focus to Roblox."
+                )
+            elif pending:
+                remaining = max(
+                    0,
+                    min(t["due"] for t in pending)-now,
+                )
+                self.status.set(
+                    "Tracking PULL — click due in "
+                    f"{remaining*1000:.0f} ms"
+                )
+            elif visible:
+                self.status.set(
+                    "Button already clicked; "
+                    "waiting for the next one."
+                )
+            else:
+                self.status.set(
+                    "Scanning for the matching "
+                    "green PULL button."
+                )
+
+        if self.preview_enabled.is_set():
+            with self.diag_lock:
+                frame = self.preview_frame
+                ms = self.scan_ms
+                count = self.matches
+                error = self.preview_error
+
+            rows = [
+                f"Detector: {ms:.1f} ms | "
+                f"recognized: {count} | "
+                f"clicks sent: {self.count}"
+            ]
+
+            for target in visible:
+                if target["clicked"]:
+                    state = "already clicked"
+                else:
+                    remaining = max(
+                        0, target["due"]-now
+                    ) * 1000
+                    state = (
+                        f"waiting {remaining:.0f} ms"
+                    )
+
+                rows.append(
+                    f"({target['x']}, {target['y']})"
+                    f" — {state}"
+                )
+
+            if error:
+                rows.append(
+                    "Preview error: " + error
+                )
+
+            self.diag_text.set("\n".join(rows))
+
+            if frame is not None:
+                try:
+                    ok, encoded = base.cv2.imencode(
+                        ".ppm", frame
+                    )
+                    if ok:
+                        photo = tk.PhotoImage(
+                            data=encoded.tobytes(),
+                            format="PPM",
+                        )
+                        self.preview_label.configure(
+                            image=photo, text=""
+                        )
+                        self.preview_label.image = photo
+
+                except Exception as error:
+                    self.diag_text.set(
+                        "Preview unavailable: "
+                        + str(error)
+                    )
+
+
+if __name__ == "__main__":
+    try:
+        base.detect = observed_detect
+        base.App = SavedMenu
+        base.main()
+
+    except Exception:
+        import traceback
+        messagebox.showerror(
+            "Fisch PULL",
+            traceback.format_exc(),
+        )
+================================================================================
+END FILE: src/fisch_menu.py
+================================================================================
+
+================================================================================
+FILE: src/fisch_recovery.py
+================================================================================
+from app_paths import DATA_DIR
+import json
+import queue
+import threading
+import time
+from pathlib import Path
+from tkinter import ttk, messagebox
+
+import fisch_menu as menu
+
+
+base = menu.base
+SNAPSHOTS = DATA_DIR / 'fisch_snapshots'
+_previous_detect = menu.observed_detect
+_recovery_app = None
+
+
+def detect_with_snapshots(frame):
+    result = _previous_detect(frame)
+    app = _recovery_app
+
+    if app is not None:
+        with app.snapshot_lock:
+            request = app.pending_snapshot
+            app.pending_snapshot = None
+
+        if request is not None:
+            request["recognized_buttons"] = result
+
+            try:
+                app.snapshot_jobs.put_nowait(
+                    (frame.copy(), request)
+                )
+            except queue.Full:
+                app.notices.put(
+                    "Snapshot queue busy; try F7 again."
+                )
+
+    return result
+
+
+class RecoveryMenu(menu.SavedMenu):
+    def __init__(self, root):
+        global _recovery_app
+
+        self.snapshot_lock = threading.Lock()
+        self.pending_snapshot = None
+        self.snapshot_jobs = queue.Queue(maxsize=2)
+        self.notices = queue.Queue()
+        self.recovery_keys = {}
+        self.stalled = set()
+        self.last_auto_snapshot = 0
+
+        super().__init__(root)
+        _recovery_app = self
+
+        root.title("Fisch PULL — recovery tools")
+        box = self.start.master
+
+        ttk.Button(
+            box,
+            text="Rescan current button (F6)",
+            command=self.rescan,
+        ).pack(fill="x", pady=4)
+
+        ttk.Button(
+            box,
+            text="Save snapshot (F7)",
+            command=self.manual_snapshot,
+        ).pack(fill="x", pady=4)
+
+        self.recovery_text = menu.tk.StringVar(
+            value=(
+                "F6 rescans once. "
+                "F7 saves evidence without clicking."
+            )
+        )
+        ttk.Label(
+            box,
+            textvariable=self.recovery_text,
+            wraplength=330,
+        ).pack(anchor="w", pady=6)
+
+        threading.Thread(
+            target=self.write_snapshots,
+            daemon=True,
+        ).start()
+
+    def request_snapshot(self, reason):
+        with self.lock:
+            metadata = {
+                "reason": reason,
+                "time": time.strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "delay_ms": round(self.delay * 1000),
+                "region": (
+                    dict(self.region)
+                    if self.region else None
+                ),
+                "tracks": [
+                    dict(t) for t in self.tracks
+                ],
+                "captured_after_request": True,
+            }
+
+        with self.snapshot_lock:
+            self.pending_snapshot = metadata
+
+    def rescan(self):
+        if not self.running or self.selecting:
+            self.recovery_text.set(
+                "Start F1 and return to Roblox, "
+                "then press F6."
+            )
+            return
+
+        self.request_snapshot(
+            "manual rescan: track state before reset"
+        )
+
+        with self.lock:
+            self.generation += 1
+            self.tracks.clear()
+            self.last_pointer = None
+
+        self.stalled.clear()
+        self.recovery_text.set(
+            "Rescanning. A recognized button can receive "
+            "one new click after your normal delay."
+        )
+
+    def manual_snapshot(self):
+        if not self.running:
+            self.recovery_text.set(
+                "Start F1 and return to Roblox, "
+                "then press F7."
+            )
+            return
+
+        self.request_snapshot(
+            "manual snapshot; no rescan or extra click requested"
+        )
+        self.recovery_text.set(
+            "Snapshot requested for the next scan."
+        )
+
+    def write_snapshots(self):
+        while not self.quit.is_set():
+            try:
+                frame, metadata = (
+                    self.snapshot_jobs.get(timeout=.2)
+                )
+            except queue.Empty:
+                continue
+
+            try:
+                SNAPSHOTS.mkdir(exist_ok=True)
+                stem = SNAPSHOTS / (
+                    "pull_" + str(time.time_ns())
+                )
+                image = stem.with_suffix(".png")
+                report = stem.with_suffix(".json")
+
+                if not base.cv2.imwrite(
+                    str(image), frame
+                ):
+                    raise RuntimeError(
+                        "Could not write snapshot image."
+                    )
+
+                report.write_text(
+                    json.dumps(
+                        metadata,
+                        indent=2,
+                        default=str,
+                    ),
+                    encoding="utf-8",
+                )
+
+                old = sorted(
+                    SNAPSHOTS.glob("pull_*.json"),
+                    key=lambda p: p.name,
+                )
+
+                for stale in old[:-10]:
+                    stale.with_suffix(".png").unlink(
+                        missing_ok=True
+                    )
+                    stale.unlink(missing_ok=True)
+
+                self.notices.put(
+                    "Saved: " + image.name
+                    + " (fisch_snapshots folder)"
+                )
+
+            except Exception as error:
+                self.notices.put(
+                    "Snapshot error: " + str(error)
+                )
+
+    def stop(self):
+        super().stop()
+
+        with self.snapshot_lock:
+            self.pending_snapshot = None
+
+        self.stalled.clear()
+
+    def poll(self):
+        super().poll()
+
+        if self.quit.is_set():
+            return
+
+        actions = [
+            (0x75, self.rescan),
+            (0x76, self.manual_snapshot),
+        ]
+
+        for key, action in actions:
+            down = bool(
+                self.mouse.api.GetAsyncKeyState(key)
+                & 0x8000
+            )
+            previous = self.recovery_keys.get(
+                key, False
+            )
+            self.recovery_keys[key] = down
+
+            if (
+                down and not previous
+                and not self.selecting
+            ):
+                action()
+
+        while True:
+            try:
+                notice = self.notices.get_nowait()
+                self.recovery_text.set(notice)
+            except queue.Empty:
+                break
+
+        now = time.perf_counter()
+
+        with self.lock:
+            current_ids = {
+                id(t) for t in self.tracks
+            }
+            unresolved = [
+                id(t) for t in self.tracks
+                if now - t["seen"] < .09
+                and now > t["due"] + .8
+            ]
+
+        self.stalled.intersection_update(
+            current_ids
+        )
+        fresh = [
+            identity for identity in unresolved
+            if identity not in self.stalled
+        ]
+
+        if (
+            self.running
+            and fresh
+            and now - self.last_auto_snapshot >= 5
+        ):
+            self.stalled.update(fresh)
+            self.last_auto_snapshot = now
+
+            self.request_snapshot(
+                "recognized button remained visible "
+                "beyond its click deadline; "
+                "no automatic retry"
+            )
+
+
+if __name__ == "__main__":
+    try:
+        base.detect = detect_with_snapshots
+        base.App = RecoveryMenu
+        base.main()
+
+    except Exception:
+        import traceback
+        messagebox.showerror(
+            "Fisch PULL",
+            traceback.format_exc(),
+        )
+================================================================================
+END FILE: src/fisch_recovery.py
+================================================================================
+
+================================================================================
+FILE: src/fisch_tracking.py
+================================================================================
+import base64
+import ctypes
+import queue
+import sys
+import threading
+import time
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+import cv2
+import mss
+import numpy as np
+
+
+# Approximate fill color from your image.
+# Tolerance allows small recording/compression differences.
+GREEN_BGR = np.array([76, 104, 40], dtype=np.int16)
+COLOR_TOLERANCE = 26
+
+BITS = (
+    "AAAAAAAAAAAAAAAAAAAAAPyCYMHEgmDBxoJgwcSCYMH4gmDB"
+    "wMJgwcDGYMDAfH79ABgwwQAAAAAAAAAAAAAAAA=="
+)
+REFERENCE = np.unpackbits(
+    np.frombuffer(base64.b64decode(BITS), np.uint8)
+).reshape(16, 32)
+
+CAPTURE = getattr(mss, "MSS", None) or mss.mss
+
+
+def green_mask(frame):
+    low = np.maximum(
+        GREEN_BGR - COLOR_TOLERANCE, 0
+    ).astype(np.uint8)
+    high = np.minimum(
+        GREEN_BGR + COLOR_TOLERANCE, 255
+    ).astype(np.uint8)
+    return cv2.inRange(frame, low, high)
+
+
+def detect(frame):
+    mask = green_mask(frame)
+    results = []
+
+    contours = cv2.findContours(
+        mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    )[0]
+
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if min(w, h) < 24 or max(w, h) > 400:
+            continue
+
+        filled = np.zeros((h + 2, w + 2), np.uint8)
+        cv2.drawContours(
+            filled,
+            [contour - (x - 1, y - 1)],
+            -1, 255, -1,
+        )
+        distance = cv2.distanceTransform(
+            filled, cv2.DIST_L2, 5
+        )
+        _, radius, _, point = cv2.minMaxLoc(distance)
+
+        if radius < 12:
+            continue
+        if cv2.contourArea(contour) > 5 * radius * radius:
+            continue
+
+        cx = x + point[0] - 1
+        cy = y + point[1] - 1
+        score = 0.0
+
+        for scale in (.80, .85, .90, .95, 1.0, 1.05):
+            r = radius * scale
+            patch = frame[
+                max(0, round(cy-r*.36)):round(cy+r*.36),
+                max(0, round(cx-r*.7)):round(cx+r*.7),
+            ]
+            if not patch.size:
+                continue
+
+            gray = cv2.cvtColor(
+                cv2.resize(patch, (32, 16)),
+                cv2.COLOR_BGR2GRAY,
+            )
+            ink = (
+                gray < np.percentile(gray, 75) * .52
+            ).astype(np.uint8)
+            padded = np.pad(ink, 1)
+
+            for dy in range(3):
+                for dx in range(3):
+                    sample = padded[dy:dy+16, dx:dx+32]
+                    overlap = float(
+                        (sample * REFERENCE).sum()
+                    )
+                    total = int(
+                        sample.sum() + REFERENCE.sum()
+                    )
+                    score = max(
+                        score, 2 * overlap / max(1, total)
+                    )
+
+        if score >= .68:
+            results.append((cx, cy, radius, score))
+
+    return sorted(
+        results, key=lambda item: item[3], reverse=True
+    )
+
+
+class MouseData(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_int32),
+        ("dy", ctypes.c_int32),
+        ("data", ctypes.c_uint32),
+        ("flags", ctypes.c_uint32),
+        ("time", ctypes.c_uint32),
+        ("extra", ctypes.c_size_t),
+    ]
+
+
+class InputUnion(ctypes.Union):
+    _fields_ = [("mouse", MouseData)]
+
+
+class Input(ctypes.Structure):
+    _fields_ = [
+        ("type", ctypes.c_uint32),
+        ("data", InputUnion),
+    ]
+
+
+class Mouse:
+    def __init__(self):
+        self.api = ctypes.WinDLL(
+            "user32", use_last_error=True
+        )
+        self.api.SendInput.argtypes = [
+            ctypes.c_uint32,
+            ctypes.POINTER(Input),
+            ctypes.c_int,
+        ]
+        self.api.SendInput.restype = ctypes.c_uint32
+        self.api.GetForegroundWindow.restype = ctypes.c_void_p
+        self.api.GetWindowTextW.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_wchar_p,
+            ctypes.c_int,
+        ]
+
+    def send(self, flags, x=0, y=0):
+        event = Input()
+        event.data.mouse = MouseData(
+            x, y, 0, flags, 0, 0
+        )
+        ctypes.set_last_error(0)
+
+        sent = self.api.SendInput(
+            1, ctypes.byref(event), ctypes.sizeof(event)
+        )
+        if sent != 1:
+            raise RuntimeError(
+                "Windows rejected input: "
+                + str(ctypes.get_last_error())
+            )
+
+    def move(self, x, y):
+        left, top, width, height = [
+            self.api.GetSystemMetrics(i)
+            for i in (76, 77, 78, 79)
+        ]
+        if (
+            width < 2 or height < 2
+            or not (
+                left <= x < left + width
+                and top <= y < top + height
+            )
+        ):
+            raise RuntimeError(
+                "Target is outside the desktop."
+            )
+
+        nx = round((x-left) * 65535 / (width-1))
+        ny = round((y-top) * 65535 / (height-1))
+        self.send(0xC001, nx, ny)
+
+    def active(self):
+        title = ctypes.create_unicode_buffer(512)
+        self.api.GetWindowTextW(
+            self.api.GetForegroundWindow(), title, 512
+        )
+        return "roblox" in title.value.lower()
+
+
+
+def _safe_green_area(capture, mouse, target):
+    half = max(18, round(target["r"] * 1.40))
+    api = mouse.api
+
+    vx, vy, vw, vh = [
+        api.GetSystemMetrics(i)
+        for i in (76, 77, 78, 79)
+    ]
+
+    left = max(vx, target["x"] - half)
+    top = max(vy, target["y"] - half)
+    right = min(vx + vw, target["x"] + half + 1)
+    bottom = min(vy + vh, target["y"] + half + 1)
+
+    if right <= left or bottom <= top:
+        return None
+
+    frame = np.array(capture.grab({
+        "left": left,
+        "top": top,
+        "width": right - left,
+        "height": bottom - top,
+    }))[:, :, :3]
+
+    # Require a fresh PULL match, not just green pixels.
+    from fisch_menu import _original_detect
+
+    matches = []
+
+    for x, y, radius, score in _original_detect(frame):
+        dx = left + x - target["x"]
+        dy = top + y - target["y"]
+
+        if (
+            score >= .68
+            and dx*dx + dy*dy
+                <= max(15, target["r"] * .55)**2
+            and target["r"] * .65
+                <= radius <= target["r"] * 1.5
+        ):
+            matches.append((x, y, radius, score))
+
+    if not matches:
+        return None
+
+    cx, cy, radius, score = max(
+        matches, key=lambda item: item[3]
+    )
+
+
+    # CENTER_CLICK_V1
+    mask = green_mask(frame)
+    yy, xx = np.ogrid[
+        :mask.shape[0], :mask.shape[1]
+    ]
+    inner = (
+        (xx-cx)**2 + (yy-cy)**2
+        <= max(6, round(radius*.22))**2
+    )
+    pixels = max(
+        1, int(np.count_nonzero(inner))
+    )
+    green_fraction = (
+        np.count_nonzero(mask[inner]) / pixels
+    )
+
+    hsv = cv2.cvtColor(
+        frame, cv2.COLOR_BGR2HSV
+    )
+    gray = (
+        (hsv[:, :, 1] < 45)
+        & (hsv[:, :, 2] >= 25)
+        & (hsv[:, :, 2] <= 190)
+    )
+    gray_fraction = (
+        np.count_nonzero(gray & inner) / pixels
+    )
+
+    # Allow black PULL lettering, but not gray fill.
+    center_ok = not bool(gray[cy, cx])
+
+    if (
+        green_fraction < .45
+        or gray_fraction > .08
+        or not center_ok
+    ):
+        return None
+
+    allowed = np.zeros(
+        mask.shape, np.float32
+    )
+    cv2.circle(
+        allowed, (cx, cy), 3, 5, -1
+    )
+    return (
+        (left+cx, top+cy),
+        allowed,
+        left,
+        top,
+    )
+
+
+def _point_is_green(point, area):
+    if point is None or area is None:
+        return False
+
+    distance, left, top = area[1:]
+    x = point[0] - left
+    y = point[1] - top
+
+    return (
+        0 <= y < distance.shape[0]
+        and 0 <= x < distance.shape[1]
+        and distance[y, x] >= 4
+    )
+
+
+
+# FISCH_HOVER_DELAY_V1
+class _HoverPoint(ctypes.Structure):
+    _fields_ = [
+        ("x", ctypes.c_int32),
+        ("y", ctypes.c_int32),
+    ]
+
+
+def _hover_update(target, on_button, now, delay):
+    duration = max(.025, delay)
+
+    if not on_button:
+        if target.get("_hover_since") is not None:
+            target["_hover_resets"] = target.get("_hover_resets", 0) + 1
+        target["_hover_since"] = None
+        target["due"] = now + duration
+        return False
+
+    if target.get("_hover_since") is None:
+        target["_hover_since"] = now
+
+    target["due"] = (
+        target["_hover_since"] + duration
+    )
+    return now >= target["due"]
+
+
+class App:
+    def __init__(self, root):
+        self.root = root
+        self.mouse = Mouse()
+        self.lock = threading.RLock()
+        self.quit = threading.Event()
+        self.events = queue.Queue(maxsize=100)
+
+        self.running = False
+        self.selecting = False
+        self.region = None
+        self.delay = .200
+        self.generation = 0
+        self.tracks = []
+        self.keys = {}
+        self.count = 0
+        self.last_pointer = None
+
+        root.title("Fisch PULL — tracking")
+        root.resizable(False, False)
+
+        box = ttk.Frame(root, padding=18)
+        box.pack()
+
+        ttk.Label(
+            box, text="Fisch PULL",
+            font=("Segoe UI", 18, "bold"),
+        ).pack(anchor="w")
+
+        ttk.Label(
+            box,
+            text="Green fill + PULL lettering required",
+        ).pack(anchor="w", pady=6)
+
+        ttk.Label(
+            box,
+            text="Delay (ms; applied when starting)",
+        ).pack(anchor="w")
+
+        self.delay_text = tk.StringVar(value="200")
+        ttk.Entry(
+            box,
+            textvariable=self.delay_text,
+            width=10,
+        ).pack(anchor="w", pady=5)
+
+        self.start = ttk.Button(
+            box, text="Start (F1)", command=self.toggle
+        )
+        self.start.pack(fill="x", pady=4)
+
+        ttk.Button(
+            box, text="Select area (F5)",
+            command=self.select,
+        ).pack(fill="x", pady=4)
+
+        ttk.Button(
+            box, text="Use whole primary screen",
+            command=self.reset,
+        ).pack(fill="x", pady=4)
+
+        self.area = tk.StringVar(
+            value="Whole primary screen"
+        )
+        ttk.Label(
+            box, textvariable=self.area
+        ).pack(anchor="w", pady=6)
+
+        self.status = tk.StringVar(value="Stopped")
+        ttk.Label(
+            box, textvariable=self.status,
+            wraplength=330,
+        ).pack(anchor="w", pady=6)
+
+        self.counter = ttk.Label(
+            box, text="Clicks sent: 0"
+        )
+        self.counter.pack(anchor="w")
+
+        ttk.Label(
+            box,
+            text=(
+                "F1 start/stop | F5 area | Esc quit\n"
+                "Start, then return to Roblox."
+            ),
+        ).pack(anchor="w", pady=8)
+
+        root.protocol("WM_DELETE_WINDOW", self.close)
+
+        threading.Thread(
+            target=self.scan, daemon=True
+        ).start()
+        threading.Thread(
+            target=self.click, daemon=True
+        ).start()
+
+        root.after(40, self.poll)
+
+    def emit(self, kind, text=""):
+        try:
+            self.events.put_nowait((kind, text))
+        except queue.Full:
+            pass
+
+    def stop(self):
+        with self.lock:
+            self.running = False
+            self.generation += 1
+            self.tracks.clear()
+            self.last_pointer = None
+
+        self.start.configure(text="Start (F1)")
+        self.status.set("Stopped")
+
+    def toggle(self):
+        if self.selecting:
+            return
+        if self.running:
+            self.stop()
+            return
+
+        try:
+            delay = int(self.delay_text.get())
+            if not 0 <= delay <= 5000:
+                raise ValueError
+        except ValueError:
+            messagebox.showerror(
+                "Delay", "Enter 0–5000 milliseconds."
+            )
+            return
+
+        with self.lock:
+            self.delay = delay / 1000
+            self.running = True
+            self.generation += 1
+
+        self.start.configure(text="Stop (F1)")
+        self.status.set(
+            "Running. Waiting for a matching green PULL button."
+        )
+
+    def reset(self):
+        self.stop()
+        with self.lock:
+            self.region = None
+        self.area.set("Whole primary screen")
+
+    def select(self):
+        if self.selecting:
+            return
+
+        self.stop()
+        self.selecting = True
+        self.root.withdraw()
+        self.root.after(200, self.select_finish)
+
+    def select_finish(self):
+        try:
+            with CAPTURE() as capture:
+                monitor = dict(capture.monitors[1])
+                frame = np.array(
+                    capture.grab(monitor)
+                )[:, :, :3].copy()
+
+            selection = cv2.selectROI(
+                "Drag area; Enter saves; C cancels",
+                frame, True, False,
+            )
+            x, y, w, h = map(int, selection)
+
+            if w and h:
+                with self.lock:
+                    self.region = {
+                        "left": monitor["left"] + x,
+                        "top": monitor["top"] + y,
+                        "width": w,
+                        "height": h,
+                    }
+                self.area.set(
+                    f"Selected area: {w} x {h}"
+                )
+
+        except Exception as error:
+            messagebox.showerror("Area", str(error))
+        finally:
+            cv2.destroyAllWindows()
+            self.selecting = False
+            self.root.deiconify()
+
+    def scan(self):
+        try:
+            with CAPTURE() as capture:
+                monitor = dict(capture.monitors[1])
+                while not self.quit.is_set():
+                    began = time.perf_counter()
+                    with self.lock:
+                        enabled = self.running
+                        generation = self.generation
+                        region = dict(self.region or monitor)
+                    if not enabled or not self.mouse.active():
+                        with self.lock:
+                            self.tracks.clear()
+                        self.quit.wait(0.025)
+                        continue
+                    captured = time.perf_counter()
+                    frame = np.array(capture.grab(region))[:, :, :3]
+                    detections = detect(frame)
+                    now = time.perf_counter()
+                    with self.lock:
+                        if generation != self.generation or not self.running:
+                            continue
+                        self.tracks = [t for t in self.tracks if now - t['seen'] < 0.25]
+                        used = set()
+                        for x, y, radius, score in detections:
+                            x += region['left']
+                            y += region['top']
+                            matches = [(i, (t['x'] - x) ** 2 + (t['y'] - y) ** 2) for i, t in enumerate(self.tracks) if i not in used]
+                            match = min(matches, key=lambda item: item[1], default=None)
+                            if match and match[1] < max(45, radius * 1.2) ** 2:
+                                i = match[0]
+                                self.tracks[i].update(x=x, y=y, r=radius, seen=now)
+                            else:
+                                self.tracks.append({'x': x, 'y': y, 'r': radius, 'seen': now, 'due': now + self.delay, 'clicked': False})
+                                i = len(self.tracks) - 1
+                            used.add(i)
+                    elapsed = time.perf_counter() - began
+                    self.quit.wait(max(0.002, 0.025 - elapsed))
+        except Exception as error:
+            self.emit('error', str(error))
+
+
+
+    def click(self):
+        try:
+            api = self.mouse.api
+            api.GetCursorPos.argtypes = [
+                ctypes.POINTER(_HoverPoint)
+            ]
+            api.GetCursorPos.restype = ctypes.c_int
+
+            def position():
+                point = _HoverPoint()
+                if not api.GetCursorPos(
+                    ctypes.byref(point)
+                ):
+                    raise RuntimeError(
+                        "Windows could not read "
+                        "the cursor position."
+                    )
+                return point.x, point.y
+
+            with CAPTURE() as capture:
+                while not self.quit.is_set():
+                    pressed = False
+                    now = time.perf_counter()
+                    active = self.mouse.active()
+
+                    with self.lock:
+                        pending = [
+                            t for t in self.tracks
+                            if not t["clicked"]
+                            and now-t["seen"] < .09
+                        ]
+
+                        target = (
+                            min(
+                                pending,
+                                key=lambda t: t["due"],
+                                default=None,
+                            )
+                            if self.running and active
+                            else None
+                        )
+
+                        for other in self.tracks:
+                            if (
+                                not other["clicked"]
+                                and other is not target
+                            ):
+                                _hover_update(
+                                    other, False,
+                                    now, self.delay,
+                                )
+
+                        if target is not None:
+                            area = _safe_green_area(
+                                capture,
+                                self.mouse,
+                                target,
+                            )
+
+                            if area is None:
+                                _hover_update(
+                                    target,
+                                    False,
+                                    time.perf_counter(),
+                                    self.delay,
+                                )
+
+                            else:
+                                aim = area[0]
+                                before = position()
+                                tolerance = max(
+                                    6, target["r"]*.20
+                                )
+
+                                stayed = (
+                                    (before[0]-aim[0])**2
+                                    + (before[1]-aim[1])**2
+                                    <= tolerance**2
+                                )
+
+                                if not stayed:
+                                    _hover_update(
+                                        target,
+                                        False,
+                                        time.perf_counter(),
+                                        self.delay,
+                                    )
+
+                                if before != aim:
+                                    self.mouse.move(*aim)
+
+                                self.last_pointer = aim
+                                after = position()
+
+                                centered = (
+                                    (after[0]-aim[0])**2
+                                    + (after[1]-aim[1])**2
+                                    <= 3**2
+                                )
+
+                                now = time.perf_counter()
+                                ready = _hover_update(
+                                    target,
+                                    centered,
+                                    now,
+                                    self.delay,
+                                )
+
+                                if (
+                                    ready
+                                    and now-target["seen"] < .09
+                                    and self.mouse.active()
+                                    and not self.quit.is_set()
+                                ):
+                                    target["_last_hover_ms"] = (time.perf_counter() - target["_hover_since"]) * 1000
+                                    self.mouse.send(0x0002)
+                                    target["clicked"] = True
+                                    target["_hover_since"] = None
+                                    pressed = True
+
+                    if pressed:
+                        try:
+                            self.quit.wait(.050)
+                        finally:
+                            self.mouse.send(0x0004)
+
+                        self.emit('click', f"hover_ms={target.get('_last_hover_ms', 0):.1f}; resets={target.get('_hover_resets', 0)}")
+
+                    self.quit.wait(.005)
+
+        except Exception as error:
+            self.emit("error", str(error))
+
+
+
+    def poll(self):
+        if self.quit.is_set():
+            return
+
+        while True:
+            try:
+                kind, text = self.events.get_nowait()
+            except queue.Empty:
+                break
+
+            if kind == "error":
+                self.stop()
+                self.start.configure(state="disabled")
+                self.status.set(
+                    "Input or capture error. Restart after resolving it."
+                )
+                messagebox.showerror("Fisch PULL", text)
+
+            elif kind == "click":
+                self.count += 1
+                self.counter.configure(
+                    text=f"Clicks sent: {self.count}"
+                )
+
+        actions = [
+            (0x70, self.toggle),
+            (0x74, self.select),
+            (0x1B, self.close),
+        ]
+
+        for key, action in actions:
+            down = bool(
+                self.mouse.api.GetAsyncKeyState(key)
+                & 0x8000
+            )
+            previous = self.keys.get(key, False)
+            self.keys[key] = down
+
+            if down and not previous and not self.selecting:
+                action()
+                if self.quit.is_set():
+                    return
+
+        self.root.after(40, self.poll)
+
+    def close(self):
+        self.stop()
+        self.quit.set()
+        self.root.destroy()
+
+
+def main():
+    if sys.platform != "win32":
+        raise SystemExit("Windows only.")
+
+    cv2.setNumThreads(1)
+
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        ctypes.windll.user32.SetProcessDPIAware()
+
+    root = tk.Tk()
+    App(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        import traceback
+        messagebox.showerror(
+            "Fisch PULL", traceback.format_exc()
+        )
+_STABLE_HOVER_V1 = True
+================================================================================
+END FILE: src/fisch_tracking.py
+================================================================================
+
+================================================================================
+FILE: src/main.py
+================================================================================
+import ctypes
+import hashlib
+import os
+import sys
+from tkinter import messagebox
+
+from app_paths import DATA_DIR, migrate_legacy
+
+
+def launch():
+    if sys.platform != 'win32':
+        raise RuntimeError('Fisch Pull runs on Windows.')
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel.CloseHandle.restype = ctypes.c_int
+    identity = hashlib.sha256(os.environ.get('USERPROFILE', '').encode()).hexdigest()[:16]
+    ctypes.set_last_error(0)
+    handle = kernel.CreateMutexW(None, False, 'Local\\FischPullApp_'+identity)
+    error = ctypes.get_last_error()
+    if not handle:
+        raise ctypes.WinError(error)
+    try:
+        if error == 183:
+            messagebox.showinfo('Fisch Pull', 'Fisch Pull is already running. Check Alt+Tab.')
+            return
+        migrate_legacy()
+        import fisch_tracking as base
+        import fisch_menu
+        import fisch_recovery
+        import fisch_auto
+        from release_ui import add_release_controls
+        original_init = fisch_auto.AutoMenu.__init__
+        def release_init(self, root):
+            original_init(self, root)
+            add_release_controls(self)
+        fisch_auto.AutoMenu.__init__ = release_init
+        base.Mouse.send = fisch_auto.timed_send
+        base.detect = fisch_recovery.detect_with_snapshots
+        base.App = fisch_auto.AutoMenu
+        base.main()
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def self_test():
+    # Dependency/GUI initialization only. Never starts the macro or injects input.
+    import numpy
+    import cv2
+    import mss
+    import tkinter
+    import fisch_tracking
+    import fisch_menu
+    import fisch_recovery
+    import fisch_auto
+    root = tkinter.Tk()
+    root.withdraw()
+    root.update_idletasks()
+    root.destroy()
+
+
+if __name__ == '__main__':
+    try:
+        if '--self-test' in sys.argv:
+            self_test()
+        else:
+            launch()
+    except Exception:
+        import traceback
+        detail = traceback.format_exc()
+        (DATA_DIR / 'FischPull_error.txt').write_text(detail, encoding='utf-8')
+        if '--self-test' in sys.argv:
+            raise SystemExit(1)
+        messagebox.showerror('Fisch Pull', detail)
+================================================================================
+END FILE: src/main.py
+================================================================================
+
+================================================================================
+FILE: src/release_config.json
+================================================================================
+{
+  "repository": "harryxuzm/fisch-pull-FREE-"
+}
+================================================================================
+END FILE: src/release_config.json
+================================================================================
+
+================================================================================
+FILE: src/release_ui.py
+================================================================================
+import queue
+import threading
+from tkinter import ttk, messagebox
+import webbrowser
+
+from app_version import VERSION
+from release_updates import configured_repository, check_latest
+
+
+def add_release_controls(app):
+    box = app.start.master
+    while box.master is not app.root:
+        box = box.master
+    footer = ttk.Frame(box)
+    footer.pack(fill='x', pady=(5,0))
+    ttk.Label(footer, text='Fisch Pull '+VERSION).pack(side='left')
+    results = queue.Queue(maxsize=1)
+    button = ttk.Button(footer, text='Check for updates')
+    button.pack(side='right')
+
+    def finish():
+        if app.quit.is_set():
+            return
+        try:
+            success, result = results.get_nowait()
+        except queue.Empty:
+            app.root.after(100, finish)
+            return
+        button.configure(state='normal', text='Check for updates')
+        if not success:
+            messagebox.showinfo('Update check', result, parent=app.root)
+        elif result['newer']:
+            if messagebox.askyesno('Update available',
+                    f"Fisch Pull {result['version']} is available.\n\nOpen the official download page?\nClose this version before installing the update.", parent=app.root):
+                webbrowser.open(result['url'])
+        else:
+            messagebox.showinfo('Fisch Pull', f'You are using the latest release ({VERSION}).', parent=app.root)
+
+    def begin():
+        repository = configured_repository()
+        if repository is None:
+            messagebox.showinfo('Update hosting',
+                'Release hosting has not been configured by the publisher yet. This app still works offline.', parent=app.root)
+            return
+        app.stop()
+        button.configure(state='disabled', text='Checking…')
+        def worker():
+            try:
+                results.put((True, check_latest(repository, VERSION)))
+            except Exception:
+                results.put((False, 'Could not check for updates. Check your connection or try again later.'))
+        threading.Thread(target=worker, daemon=True).start()
+        app.root.after(100, finish)
+    button.configure(command=begin)
+================================================================================
+END FILE: src/release_ui.py
+================================================================================
+
+================================================================================
+FILE: src/release_updates.py
+================================================================================
+"""Read-only release discovery. Never downloads or executes update programs."""
+import json
+from pathlib import Path
+import re
+import urllib.request
+
+MAX_RESPONSE = 1024 * 1024
+
+
+def version_tuple(value):
+    if not isinstance(value, str) or len(value) > 48:
+        raise ValueError('Invalid release version.')
+    if not re.fullmatch(r'v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', value):
+        raise ValueError('Use a stable version such as 1.0.1.')
+    return tuple(map(int, value.lstrip('v').split('.')))
+
+
+def valid_repository(value):
+    return (isinstance(value, str)
+            and re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?/[A-Za-z0-9_.-]{1,100}', value) is not None
+            and value.split('/')[1] not in ('.', '..'))
+
+
+def configured_repository():
+    data = json.loads(Path(__file__).with_name('release_config.json').read_text(encoding='utf-8'))
+    value = data.get('repository')
+    return value if valid_repository(value) else None
+
+
+def check_latest(repository, current, opener=urllib.request.urlopen):
+    if not valid_repository(repository):
+        raise ValueError('Release hosting is not configured yet.')
+    request = urllib.request.Request(
+        f'https://api.github.com/repos/{repository}/releases/latest',
+        headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'FischPull/'+current},
+    )
+    with opener(request, timeout=10) as response:
+        raw = response.read(MAX_RESPONSE+1)
+    if len(raw) > MAX_RESPONSE:
+        raise ValueError('Release response is too large.')
+    release = json.loads(raw.decode('utf-8'))
+    if release.get('draft') or release.get('prerelease'):
+        raise ValueError('The release is not a stable public version.')
+    latest = release.get('tag_name')
+    newer = version_tuple(latest) > version_tuple(current)
+    # Do not open an arbitrary URL returned by the server.
+    return dict(version=latest.lstrip('v'), newer=newer,
+                url=f'https://github.com/{repository}/releases/latest')
+================================================================================
+END FILE: src/release_updates.py
+================================================================================
+
+================================================================================
+FILE: src/source_integrity.py
+================================================================================
+"""Canonical function fingerprints, independent of AST's display formatting."""
+import ast
+import hashlib
+import json
+
+
+def normalize(node):
+    if isinstance(node, ast.AST):
+        fields = {name: normalize(value) for name,value in ast.iter_fields(node)
+                  if value is not None and value != []}
+        return [type(node).__name__, fields]
+    if isinstance(node, list):
+        return [normalize(item) for item in node]
+    return node
+
+
+def function_digests(source):
+    return [hashlib.sha256(json.dumps(normalize(node),sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            for node in ast.parse(source).body if isinstance(node,(ast.FunctionDef,ast.ClassDef))]
+================================================================================
+END FILE: src/source_integrity.py
+================================================================================
+
+================================================================================
+FILE: tests/test_release.py
+================================================================================
+import ast
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'src'))
+from release_updates import check_latest, configured_repository, version_tuple
+from source_integrity import function_digests
+
+
+class Response(io.BytesIO):
+    def __enter__(self): return self
+    def __exit__(self, *args): self.close()
+
+
+class ReleaseTests(unittest.TestCase):
+    def opener(self, data):
+        def call(request, timeout):
+            self.assertTrue(request.full_url.startswith('https://api.github.com/repos/'))
+            self.assertEqual(timeout, 10)
+            return Response(json.dumps(data).encode())
+        return call
+
+    def test_semantic_version_comparison(self):
+        self.assertGreater(version_tuple('v1.10.0'), version_tuple('1.2.0'))
+        for invalid in ('latest','v1.0','1.0.0-rc1','1.0.0+foo','01.0.0'):
+            with self.assertRaises(ValueError): version_tuple(invalid)
+
+    def test_new_release_uses_official_page(self):
+        result = check_latest('owner/FischPull','1.0.0',self.opener(
+            dict(tag_name='v1.0.1',html_url='https://untrusted.example/install')))
+        self.assertTrue(result['newer'])
+        self.assertEqual(result['url'],'https://github.com/owner/FischPull/releases/latest')
+
+    def test_no_upgrade_for_same_or_older(self):
+        for tag in ('v1.0.0','v0.9.0'):
+            self.assertFalse(check_latest('owner/repo','1.0.0',self.opener(dict(tag_name=tag)))['newer'])
+
+    def test_refuses_unsafe_repository_and_prerelease(self):
+        for name in ('https://example.com/repo','../repo','owner/repo/extra','owner/repo?token=x'):
+            with self.assertRaises(ValueError):check_latest(name,'1.0.0',lambda *a,**k:self.fail('Invalid repository reached the network'))
+        with self.assertRaises(ValueError):
+            check_latest('owner/repo','1.0.0',self.opener(dict(tag_name='v1.1.0',prerelease=True)))
+
+    def test_response_is_bounded(self):
+        with self.assertRaises(ValueError):
+            check_latest('owner/repo','1.0.0',lambda *a,**k:Response(b' '*(1024*1024+1)))
+
+    def test_source_functions_unchanged(self):
+        expected=json.loads((ROOT/'SOURCE_PROVENANCE.json').read_text(encoding='utf-8'))['function_digests']
+        for name, digests in expected.items():
+            actual=function_digests((ROOT/'src'/(name+'.py')).read_text(encoding='utf-8'))
+            self.assertEqual(actual,digests,name)
+
+    def test_userdata_outside_program_and_migration(self):
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'LOCALAPPDATA':folder}):
+            spec=importlib.util.spec_from_file_location('test_paths',ROOT/'src'/'app_paths.py')
+            paths=importlib.util.module_from_spec(spec);spec.loader.exec_module(paths)
+            legacy=Path(folder)/'FischPullApp';legacy.mkdir()
+            (legacy/'fisch_settings.json').write_text('{"delay_ms":200}')
+            (legacy/'fisch_panel_settings.json').write_text('invalid json')
+            (legacy/'fisch_result_caught.png').write_bytes(b'example calibration')
+            (legacy/'unrelated.py').write_text('do not copy')
+            self.assertEqual(paths.DATA_DIR,Path(folder)/'FischPull')
+            self.assertEqual(set(paths.migrate_legacy()),{'fisch_settings.json','fisch_result_caught.png'})
+            settings=paths.DATA_DIR/'fisch_settings.json';settings.write_text('{"delay_ms":300}')
+            paths.migrate_legacy();self.assertEqual(json.loads(settings.read_text())['delay_ms'],300)
+            self.assertFalse((paths.DATA_DIR/'unrelated.py').exists())
+            self.assertTrue((legacy/'fisch_settings.json').exists())
+
+
+if __name__=='__main__':unittest.main()
+================================================================================
+END FILE: tests/test_release.py
+================================================================================
