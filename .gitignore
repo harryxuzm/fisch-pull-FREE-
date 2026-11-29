@@ -1,0 +1,11 @@
+.build-env/
+__pycache__/
+*.pyc
+build/
+dist/
+fisch_settings*.json
+fisch_panel_settings.json
+fisch_diagnostics.json
+fisch_snapshots/
+fisch_result_*.png
+FischPull_error.txt
