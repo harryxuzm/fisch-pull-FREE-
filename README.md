@@ -1,5 +1,28 @@
 # Fisch Pull 1.0.0
 
+## [⬇ Download Fisch Pull for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
+
+**Windows 64-bit · No Python required · Includes desktop shortcut**
+
+1. Click **Download Fisch Pull for Windows** above. Sign into GitHub if prompted.
+2. Right-click **FischPull-Windows.zip** in your Downloads folder → **Extract All**.
+3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.0.0.exe** in the extracted folder.
+4. Launch **Fisch Pull** from the desktop shortcut. Default keys: **F3 start**, **F4 stop**.
+
+For a portable copy, open **FischPull.exe** from the extracted folder instead.
+
+[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036)
+
+This is a private test download: only people with repository access can download it.
+This build passed seven code checks and a packaged-app dependency/GUI startup self-test;
+gameplay still needs testing on your PC. The artifact expires on **27 February 2027**.
+Public downloads and the app's update checker need a published public GitHub Release.
+The update checker opens the release page; it does not automatically install updates.
+
+---
+
+## Developer build instructions
+
 Windows x64 release project, prepared from the publisher's working FischPull.pyw.
 The detector, hover timing, hotkeys, retry logic and counting behavior are preserved.
 This project extracts the four embedded modules into ordinary source files; future
