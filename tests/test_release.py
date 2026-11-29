@@ -55,9 +55,9 @@ class ReleaseTests(unittest.TestCase):
             check_latest('owner/repo','1.0.0',lambda *a,**k:Response(b' '*(1024*1024+1)))
 
     def test_source_functions_unchanged(self):
-        expected=json.loads((ROOT/'SOURCE_PROVENANCE.json').read_text())['function_digests']
+        expected=json.loads((ROOT/'SOURCE_PROVENANCE.json').read_text(encoding='utf-8'))['function_digests']
         for name, digests in expected.items():
-            actual=function_digests((ROOT/'src'/(name+'.py')).read_text())
+            actual=function_digests((ROOT/'src'/(name+'.py')).read_text(encoding='utf-8'))
             self.assertEqual(actual,digests,name)
 
     def test_userdata_outside_program_and_migration(self):
