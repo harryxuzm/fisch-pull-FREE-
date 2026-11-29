@@ -1,5 +1,28 @@
 # Fisch Pull 1.0.0
 
+## Full open source
+
+Fisch Pull's application source is available under the [MIT License](LICENSE).
+You may inspect, use, modify, fork, and redistribute it, including commercially,
+while keeping the license and copyright notice. Third-party dependencies keep
+their own licenses.
+
+**[Download the full source code ZIP](https://github.com/harryxuzm/fisch-pull-FREE-/archive/refs/heads/main.zip)**
+
+The source ZIP contains all application modules in [src/](src/), dependency lists,
+tests, the Windows build script, PyInstaller configuration, installer script, and
+GitHub Actions build workflow. The EXE is built from these files. You can read
+the code directly on GitHub or build it yourself using the instructions below.
+The former single-file FischPull.pyw has been split into readable Python modules.
+
+- [App entry point](src/main.py)
+- [Pixel detection and input](src/fisch_tracking.py)
+- [Menu, tracking, and hover delay](src/fisch_auto.py)
+- [Saved settings](src/fisch_menu.py)
+- [Recovery and snapshots](src/fisch_recovery.py)
+- [Update checker](src/release_updates.py)
+- [Windows build workflow](.github/workflows/build-windows.yml)
+
 ## [⬇ Download Fisch Pull for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
 
 **Windows 64-bit · No Python required · Includes desktop shortcut**
@@ -13,10 +36,10 @@ For a portable copy, open **FischPull.exe** from the extracted folder instead.
 
 [View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036)
 
-This is a private test download: only people with repository access can download it.
+The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
 This build passed seven code checks and a packaged-app dependency/GUI startup self-test;
 gameplay still needs testing on your PC. The artifact expires on **27 February 2027**.
-Public downloads and the app's update checker need a published public GitHub Release.
+A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
 The update checker opens the release page; it does not automatically install updates.
 
 ---
