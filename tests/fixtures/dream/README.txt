@@ -1,2 +1,3 @@
 Small button crops from the user-supplied Great Dream Waker clip. PULL centers approximately (105,105). Times: 2.57, 3.43, 6.0, 6.86, 7.72, 9.44, 10.29, 11.15, 12.01. curse.png is the CURSE! button at 7.72s; v1.3.1 accepts it in the Dream Waker preset at the publisher's request. Only the Dream Waker preset accepts these gray/cyan PULL! buttons.
 moving_0..4.png are small button crops from the November 30 08:30:36 bug report at 6.087, 6.493, 7.711, 8.320, 9.537 seconds; expected center approximately (105,105).
+dim_curse_0/1 and curse_cluster: dim/bright CURSE buttons from the 09:58:31 recording at 7.0 seconds. Individual centers approximately (105,105). Cluster centers: (98,164), (234,166), (438,104).

@@ -38,24 +38,33 @@ def update_advanced_tracks(tracks, detections, now, delay, left=0, top=0, captur
     captured_at=now if captured_at is None else captured_at
     tracks[:]=[track for track in tracks if now-track['seen']<.25]
     used=set()
-    for x,y,radius,score in detections:
+    for detection in detections:
+        x,y,radius,score=detection
+        kind=getattr(detection,'kind','pull')
         x,y=x+left,y+top
         matches=[]
         for index,track in enumerate(tracks):
             distance=(track['x']-x)**2+(track['y']-y)**2
-            if (index not in used and .6*track['r']<=radius<=1.6*track['r']
+            if (index not in used and track.get('kind',kind)==kind and .6*track['r']<=radius<=1.6*track['r']
                     and distance<=max(16,min(radius,track['r'])*.8)**2):
                 matches.append((distance,index))
         if matches:
             _,index=min(matches)
             track=tracks[index]
             if track.get('_verified_at',0)<=captured_at:
-                track.update(x=x,y=y,r=radius,seen=max(track['seen'],captured_at))
+                track.update(x=x,y=y,r=radius,seen=max(track['seen'],captured_at),kind=kind)
         else:
-            tracks.append(dict(x=x,y=y,r=radius,seen=captured_at,due=now+delay,clicked=False))
+            tracks.append(dict(x=x,y=y,r=radius,seen=captured_at,due=now+delay,clicked=False,kind=kind))
             index=len(tracks)-1
         used.add(index)
 
+
+
+def target_priority(app, target):
+    selection=getattr(app,'harpoon_selection',None)
+    if selection is not None and selection.detector()=='dream':
+        return (0 if target.get('kind')=='curse' else 1, target['due'])
+    return (0,target['due'])
 
 
 def current_target(app, target, generation, now, max_age=.09):
@@ -114,7 +123,7 @@ def click(app, base):
                     advanced=advanced_mode(app)
                     max_age=.25 if advanced else .09
                     pending=[t for t in app.tracks if not t['clicked'] and now-t['seen']<max_age]
-                    target=min(pending,key=lambda t:t['due'],default=None) if app.running and active else None
+                    target=min(pending,key=lambda t:target_priority(app,t),default=None) if app.running and active else None
                     for other in app.tracks:
                         if not other['clicked'] and other is not target:
                             base._hover_update(other,False,now,app.delay)
@@ -135,7 +144,7 @@ def click(app, base):
                             base._hover_update(target,False,now,app.delay)
                         else:
                             if advanced:
-                                target.update(x=aim[0],y=aim[1],r=metadata.get('radius',target['r']),seen=verified_at,_verified_at=verified_at)
+                                target.update(x=aim[0],y=aim[1],r=metadata.get('radius',target['r']),seen=verified_at,_verified_at=verified_at,kind=metadata.get('kind',target.get('kind','pull')))
                             before=position()
                             distance=math.hypot(before[0]-aim[0],before[1]-aim[1])
                             previous=target.get('_last_aim')
@@ -158,6 +167,12 @@ def click(app, base):
                                     and app.mouse.active() and not app.quit.is_set()):
                                 target['_last_hover_ms']=(now-target['_hover_since'])*1000
                                 app.mouse.send(0x0002)
+                                if advanced:
+                                    # The legacy send hook chooses the oldest due target.
+                                    # CURSE priority may choose a different target, so
+                                    # attribute its release/retry to the actual click.
+                                    app.mouse._held_target=target
+                                    target['_auto_retry_queued']=False
                                 held=True
                                 target['clicked']=True
                                 target['_hover_since']=None

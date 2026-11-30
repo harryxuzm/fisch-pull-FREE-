@@ -32,11 +32,14 @@ class TrackingTests(unittest.TestCase):
         runtime.update_tracks(tracks,[],1.4,.2)
         self.assertEqual(tracks,[])
 
-    def run_clicker(self, mutation=None, lost_validation=False, advanced=False, scan_refresh=True, motion=False, old_crop=False, absent=False, jump=False):
+    def run_clicker(self, mutation=None, lost_validation=False, advanced=False, scan_refresh=True, motion=False, old_crop=False, absent=False, jump=False, curse_priority=False):
         clock=[1.]
         track=dict(x=100,y=100,r=60,seen=1. if scan_refresh else .88,due=1.2,clicked=False)
         cursor=[100,100];moves=[];sent=[];events=[];validation_count=[0]
         app=SimpleNamespace(lock=threading.RLock(),running=True,generation=0,tracks=[track],delay=.2,last_pointer=None)
+        if curse_priority:
+            track['kind']='pull'
+            app.tracks.append(dict(x=150,y=100,r=60,seen=1.,due=1.3,clicked=False,kind='curse'))
         if advanced:
             app.harpoon_selection=SimpleNamespace(detector=lambda:advanced if isinstance(advanced,str) else 'dream')
         class Quit:
@@ -51,8 +54,14 @@ class TrackingTests(unittest.TestCase):
             point.x,point.y=cursor
             return 1
         def move(x,y):moves.append((x,y));cursor[:]=[x,y]
+        def send(flag):
+            sent.append((flag,clock[0]))
+            if flag==0x0002:
+                app.mouse._held_target=track  # model the legacy oldest-target attribution
+            if flag==0x0004:
+                events.append(('released_target',getattr(app.mouse,'_held_target',{}).get('kind')))
         app.mouse=SimpleNamespace(api=SimpleNamespace(GetCursorPos=get_position),active=lambda:True,
-                                  move=move,send=lambda flag:sent.append((flag,clock[0])))
+                                  move=move,send=send)
         app.emit=lambda *args:events.append(args)
         class Capture:
             def __enter__(self):return self
@@ -70,6 +79,7 @@ class TrackingTests(unittest.TestCase):
             if lost_validation and 1.1<clock[0]<1.15:return None
             if absent:return None
             x=100+int((clock[0]-1)*100) if motion else 100+validation_count[0]%2
+            if curse_priority:x=snapshot['x']
             if jump and clock[0]>=1.15:x+=35
             metadata=dict(captured_at=clock[0]-(.2 if old_crop else 0),radius=60,score=.9)
             return ((x,100),None,None,None,metadata)
@@ -136,3 +146,21 @@ class TrackingTests(unittest.TestCase):
         runtime.update_advanced_tracks(tracks,[(140,100,60,.9)],1.3,.2,captured_at=1.29)
         self.assertEqual(len(tracks),1)
         self.assertEqual(track['x'],140)
+
+    def test_curse_is_clicked_before_older_pull_with_correct_release_target(self):
+        sent,moves,events=self.run_clicker(advanced=True,curse_priority=True)
+        self.assertEqual(moves[0],(150,100))
+        self.assertGreaterEqual(sent[0][1],1.2)
+        releases=[event[1] for event in events if event[0]=='released_target']
+        self.assertEqual(releases[0],'curse')
+
+    def test_tracking_does_not_merge_pull_and_curse(self):
+        from dream_waker import DreamDetection
+        tracks=[]
+        runtime.update_advanced_tracks(tracks,[DreamDetection((100,100,60,.9),'pull')],1,.2)
+        runtime.update_advanced_tracks(tracks,[DreamDetection((110,100,60,.9),'curse')],1.025,.2)
+        self.assertEqual(len(tracks),2)
+        self.assertEqual({t['kind'] for t in tracks},{'pull','curse'})
+        app=SimpleNamespace(harpoon_selection=SimpleNamespace(detector=lambda:'green'))
+        ordered=sorted(tracks,key=lambda t:runtime.target_priority(app,t))
+        self.assertEqual(ordered[0]['kind'],'pull')  # non-Dream keeps chronological order

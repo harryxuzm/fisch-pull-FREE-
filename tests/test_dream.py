@@ -26,6 +26,43 @@ class DreamTests(unittest.TestCase):
                     self.assertLessEqual(abs(found[0][0]-105*scale),3)
                     self.assertLessEqual(abs(found[0][1]-105*scale),3)
 
+    def test_dim_curse_buttons_from_missed_click_report(self):
+        for path in sorted(FIXTURES.glob('dim_curse_*.png')):
+            frame=cv2.imread(str(path))
+            for scale in (.6,1.,1.4):
+                with self.subTest(path=path.name,scale=scale):
+                    found=detect_dream(cv2.resize(frame,None,fx=scale,fy=scale))
+                    self.assertEqual(len(found),1)
+                    self.assertEqual(found[0].kind,'curse')
+                    self.assertLessEqual(abs(found[0][0]-105*scale),3)
+                    self.assertLessEqual(abs(found[0][1]-105*scale),3)
+        cluster=cv2.imread(str(FIXTURES/'curse_cluster.png'))
+        found=detect_dream(cluster)
+        self.assertEqual(len(found),3)
+        self.assertTrue(all(item.kind=='curse' for item in found))
+        for x,y in [(98,164),(234,166),(438,104)]:
+            self.assertTrue(any(abs(item[0]-x)<=3 and abs(item[1]-y)<=3 for item in found))
+
+    def test_dim_curse_final_validation_and_preset_isolation(self):
+        frame=cv2.imread(str(FIXTURES/'dim_curse_0.png'))
+        choice=['dream']
+        base=SimpleNamespace(_safe_green_area=lambda *args:None)
+        menu=SimpleNamespace(_original_detect=lambda frame:[])
+        install(base,menu,lambda:choice[0])
+        class Capture:
+            def grab(self,region):return frame
+        mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
+        target=dict(x=105,y=105,r=70,kind='curse')
+        result=base._safe_green_area(Capture(),mouse,target)
+        self.assertIsNotNone(result)
+        self.assertEqual(result[4]['kind'],'curse')
+        target['kind']='pull'
+        self.assertIsNone(base._safe_green_area(Capture(),mouse,target))
+        choice[0]='crystal'
+        target['kind']='curse'
+        self.assertEqual(menu._original_detect(frame),[])
+        self.assertIsNone(base._safe_green_area(Capture(),mouse,target))
+
     def test_moving_buttons_from_consistency_report(self):
         paths=sorted(FIXTURES.glob('moving_*.png'))
         self.assertEqual(len(paths),5)

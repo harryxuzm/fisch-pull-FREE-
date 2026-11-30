@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
+
+- The missed-click recording contains dim green CURSE outlines below the previous brightness threshold. Dream Waker now accepts dim and bright green rims while retaining CURSE lettering, circular-rim, and dark-fill checks.
+- Recognizes touching/adjacent CURSE buttons using the existing text-seeded circle checks.
+- Dream Waker prioritizes CURSE over PULL so PULL cannot finish the round before available CURSE buttons are handled. Both still use the full configured hover delay.
+- Carries button kind through tracking and fresh local validation to avoid merging or switching PULL and CURSE. Release/retry attribution follows the actual selected target.
+- Halibut and Crystal retain their existing chronological selection order.
+- Adds the exact dim-button cluster and tests for multi-scale recognition, final validation, preset isolation, and actual CURSE-first input ordering.
+
+Live gameplay still needs user confirmation.
+
 ## v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY
 
 - Reproduced track-without-click when the full-frame scan is older than the 90 ms click gate. Dream Waker and Crystal now use a fresh local image to renew the target while the background scan is slow. A missing or stale local image still cannot click.

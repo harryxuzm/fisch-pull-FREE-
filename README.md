@@ -1,4 +1,10 @@
-# Fisch Pull 1.3.2
+# Fisch Pull 1.3.3
+
+**v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY**
+
+Great Dream Waker now recognizes both dim and bright green CURSE! buttons from the missed-click recording. It handles CURSE before PULL when both are available, with your full configured delay and a fresh check of the same button type before clicking. Halibut and Crystal retain their current ordering.
+
+The v1.3.3 Windows build is being prepared; the older download below does not include this fix.
 
 **v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY**
 
@@ -112,7 +118,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.3.2 and a Check for updates button. It makes no startup
+The app displays version 1.3.3 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

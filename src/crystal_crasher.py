@@ -98,18 +98,22 @@ def install(base, menu, selected_detector=None):
         frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
         detector=detect_dream if choice == 'dream' else detect_crystal
         matches=[]
-        for x,y,radius,score in detector(frame):
+        for detection in detector(frame):
+            x,y,radius,score=detection
+            kind=getattr(detection,'kind','pull')
+            if choice=='dream' and target.get('kind',kind)!=kind:
+                continue
             distance=(left+x-target['x'])**2+(top+y-target['y'])**2
             if (distance <= max(15,target['r']*.85)**2
                     and target['r']*.65 <= radius <= target['r']*1.5):
-                matches.append((distance,x,y,radius,score))
+                matches.append((distance,x,y,radius,score,kind))
         if matches:
             # Stay on the closest verified button rather than jumping to a
             # nearby brighter/high-scoring PULL or CURSE.
-            _,x,y,radius,score=min(matches,key=lambda item:item[0])
+            _,x,y,radius,score,kind=min(matches,key=lambda item:item[0])
             allowed = np.zeros(frame.shape[:2], np.float32)
             cv2.circle(allowed, (x,y), 3, 5, -1)
-            return (left+x,top+y), allowed, left, top, dict(radius=radius,score=score,captured_at=captured_at)
+            return (left+x,top+y), allowed, left, top, dict(radius=radius,score=score,captured_at=captured_at,kind=kind)
         return None if choice in ('crystal','dream') else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all

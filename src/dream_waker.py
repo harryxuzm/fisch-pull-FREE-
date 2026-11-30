@@ -10,6 +10,14 @@ TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).resha
 CURSE_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYIYAAAQwAHxhz+D4fjAA/mHP8fz+MADkYc45iOAwAcBhzjuA4DABgGHOO4DgMAGAYc5x4P4wAYBhz/D4/jABgGHP4Hx8MAGAYc7gHOAAAcBhzmAM4AABwHGOcQxgMAD+P44z/P44AH4/Djn4/zgAPA4OOPB+MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 CURSE_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(CURSE_BITS), np.uint8)).reshape(28,64) > 0
 
+class DreamDetection(tuple):
+    """Keep the existing four-value detector interface, with target-kind metadata."""
+    def __new__(cls, match, kind):
+        result=super().__new__(cls,match)
+        result.kind=kind
+        return result
+
+
 def curse_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     return cv2.inRange(hsv,(45,0,171),(95,154,255))>0
@@ -24,7 +32,7 @@ def _detect_style(frame, curse=False, hsv=None):
     if hsv is None:
         hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     if curse:
-        rim=cv2.inRange(hsv,(45,90,140),(85,255,255))
+        rim=cv2.inRange(hsv,(45,70,50),(85,255,255))
         words_mask=cv2.inRange(hsv,(45,0,171),(95,154,255))
     else:
         rim=cv2.bitwise_or(cv2.inRange(hsv,(0,0,55),(179,64,255)),
@@ -94,5 +102,6 @@ def detect_dream(frame):
     # Only Dream Waker enables CURSE recognition. Both paths require a matching
     # circular rim, dark fill, and lettering, and share final click validation.
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    return sorted(_detect_style(frame,hsv=hsv)+_detect_style(frame,curse=True,hsv=hsv),
-                  key=lambda item:item[3],reverse=True)
+    pulls=[DreamDetection(match,'pull') for match in _detect_style(frame,hsv=hsv)]
+    curses=[DreamDetection(match,'curse') for match in _detect_style(frame,curse=True,hsv=hsv)]
+    return sorted(pulls+curses,key=lambda item:item[3],reverse=True)
