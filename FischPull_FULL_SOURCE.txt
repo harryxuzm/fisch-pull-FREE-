@@ -1,5 +1,5 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Version: 1.1.0 — ADDED CRYSTAL CRASHER
+Version: 1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
@@ -27,6 +27,7 @@ src/fisch_auto.py
 src/fisch_menu.py
 src/fisch_recovery.py
 src/fisch_tracking.py
+src/harpoon_presets.py
 src/main.py
 src/release_config.json
 src/release_ui.py
@@ -34,6 +35,7 @@ src/release_updates.py
 src/source_integrity.py
 tests/fixtures/crystal/README.txt
 tests/test_crystal.py
+tests/test_presets.py
 tests/test_release.py
 tools/export_source.py
 
@@ -95,6 +97,15 @@ END FILE: .gitignore
 FILE: CHANGELOG.md
 ================================================================================
 # Changelog
+
+## v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
+
+- Added a compact Harpoon gun dropdown above Start/Stop with Halibut Harpoon Gun and Crystal Crasher.
+- Saves the selected gun in the user data folder and restores it next time. New users default to Halibut.
+- Routes detection and final click validation to the selected gun only. Changing guns stops the macro and clears pending clicks.
+- Keeps the existing delay and hotkeys; changing a preset never starts a session.
+- Added a preset registry so future supported harpoons can be registered alongside their detector routes.
+- Added tests for saved choices, invalid settings, detector isolation, failed saves, and the native Windows dropdown.
 
 ## v1.1.0 — ADDED CRYSTAL CRASHER
 
@@ -161,7 +172,13 @@ END FILE: LICENSE
 ================================================================================
 FILE: README.md
 ================================================================================
-# Fisch Pull 1.1.0
+# Fisch Pull 1.2.0
+
+**v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE**
+
+Choose **Halibut Harpoon Gun** (green PULL) or **Crystal Crasher** (gold PULL!) from the saved **Harpoon gun** dropdown above Start/Stop. The app remembers your choice. Changing guns stops the macro and clears pending targets; press your Start hotkey when ready. The existing delay applies to either gun. New installations default to Halibut. Future supported guns can be added to the preset registry in `src/harpoon_presets.py` with a corresponding detector route.
+
+The v1.2.0 Windows build is being prepared; the v1.1.0 download below does not have this menu.
 
 **v1.1.0 — ADDED CRYSTAL CRASHER**
 
@@ -245,7 +262,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.1.0 and a Check for updates button. It makes no startup
+The app displays version 1.2.0 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
@@ -475,7 +492,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -559,7 +576,7 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 ================================================================================
 END FILE: src/app_version.py
 ================================================================================
@@ -625,7 +642,7 @@ def detect_crystal(frame):
     return unique
 
 
-def install(base, menu):
+def install(base, menu, selected_detector=None):
     """Extend both tracking and final pre-click validation; preserve green detection."""
     if getattr(base, '_crystal_installed', False):
         return
@@ -634,10 +651,18 @@ def install(base, menu):
     original_safe = base._safe_green_area
 
     def detect_all(frame):
+        choice = selected_detector() if selected_detector else 'all'
+        if choice == 'green':
+            return original_detect(frame)
+        if choice == 'crystal':
+            return detect_crystal(frame)
         return sorted(original_detect(frame) + detect_crystal(frame),
                       key=lambda item:item[3], reverse=True)
 
     def safe_area(capture, mouse, target):
+        choice = selected_detector() if selected_detector else 'all'
+        if choice == 'green':
+            return original_safe(capture, mouse, target)
         # Validate only a small fresh crop around the tracked button before clicking.
         vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
         half = max(20, round(target['r']*1.4))
@@ -652,7 +677,7 @@ def install(base, menu):
                 allowed = np.zeros(frame.shape[:2], np.float32)
                 cv2.circle(allowed, (x,y), 3, 5, -1)
                 return (left+x,top+y), allowed, left, top
-        return original_safe(capture, mouse, target)
+        return None if choice == 'crystal' else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all
     base._safe_green_area = safe_area
@@ -3991,6 +4016,93 @@ END FILE: src/fisch_tracking.py
 ================================================================================
 
 ================================================================================
+FILE: src/harpoon_presets.py
+================================================================================
+"""Saved harpoon choices. Add future harpoons to PRESETS and their detector route."""
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import threading
+
+
+@dataclass(frozen=True)
+class HarpoonPreset:
+    key: str
+    label: str
+    detector: str
+
+
+PRESETS = (
+    HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green'),
+    HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal'),
+)
+BY_KEY = {preset.key: preset for preset in PRESETS}
+
+
+class PresetSelection:
+    def __init__(self, path):
+        self.path = Path(path)
+        self._lock = threading.Lock()
+        self._key = PRESETS[0].key
+        try:
+            saved = json.loads(self.path.read_text(encoding='utf-8'))
+            if isinstance(saved, dict) and saved.get('harpoon') in BY_KEY:
+                self._key = saved['harpoon']
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def current(self):
+        with self._lock:
+            return BY_KEY[self._key]
+
+    def detector(self):
+        return self.current().detector
+
+    def select(self, key):
+        if key not in BY_KEY:
+            raise ValueError('Unknown harpoon preset.')
+        # Save before publishing a change to the detector thread.
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_suffix('.tmp')
+        temporary.write_text(json.dumps({'harpoon': key}, indent=2), encoding='utf-8')
+        temporary.replace(self.path)
+        with self._lock:
+            self._key = key
+
+
+def change_preset(app, selection, key):
+    # Invalidate old targets and pending clicks; switching never starts a session.
+    app.stop()
+    selection.select(key)
+    app.status.set(selection.current().label + ' selected. Stopped.')
+
+
+def add_preset_menu(app, selection):
+    from tkinter import ttk, messagebox
+    actions = app.start.master
+    box = actions.master
+    row = ttk.Frame(box)
+    row.pack(fill='x', pady=(5, 3), before=actions)
+    ttk.Label(row, text='Harpoon gun').pack(side='left', padx=(0, 8))
+    combo = ttk.Combobox(row, state='readonly',
+                         values=[preset.label for preset in PRESETS])
+    combo.set(selection.current().label)
+    combo.pack(side='left', fill='x', expand=True)
+
+    def selected(event=None):
+        preset = next(item for item in PRESETS if item.label == combo.get())
+        try:
+            change_preset(app, selection, preset.key)
+        except (OSError, ValueError) as error:
+            combo.set(selection.current().label)
+            messagebox.showerror('Harpoon preset', 'Could not save preset: '+str(error), parent=app.root)
+    combo.bind('<<ComboboxSelected>>', selected)
+    app.harpoon_menu = combo
+================================================================================
+END FILE: src/harpoon_presets.py
+================================================================================
+
+================================================================================
 FILE: src/main.py
 ================================================================================
 import ctypes
@@ -4026,11 +4138,14 @@ def launch():
         import fisch_recovery
         import fisch_auto
         from crystal_crasher import install
-        install(base, fisch_menu)
+        from harpoon_presets import PresetSelection, add_preset_menu
+        presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
+        install(base, fisch_menu, presets.detector)
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
             original_init(self, root)
+            add_preset_menu(self, presets)
             add_release_controls(self)
         fisch_auto.AutoMenu.__init__ = release_init
         base.Mouse.send = fisch_auto.timed_send
@@ -4052,7 +4167,9 @@ def self_test():
     import fisch_recovery
     import fisch_auto
     from crystal_crasher import install
-    install(fisch_tracking, fisch_menu)
+    from harpoon_presets import PresetSelection, add_preset_menu
+    presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
+    install(fisch_tracking, fisch_menu, presets.detector)
     root = tkinter.Tk()
     root.withdraw()
     root.update_idletasks()
@@ -4105,7 +4222,7 @@ def add_release_controls(app):
     footer = ttk.Frame(box)
     footer.pack(fill='x', pady=(5,0))
     ttk.Label(footer, text='Fisch Pull '+VERSION).pack(side='left')
-    ttk.Label(box, text='ADDED CRYSTAL CRASHER').pack(anchor='w')
+    ttk.Label(box, text='Harpoon presets: Halibut / Crystal Crasher').pack(anchor='w')
     results = queue.Queue(maxsize=1)
     button = ttk.Button(footer, text='Check for updates')
     button.pack(side='right')
@@ -4301,6 +4418,102 @@ END FILE: tests/test_crystal.py
 ================================================================================
 
 ================================================================================
+FILE: tests/test_presets.py
+================================================================================
+from pathlib import Path
+import json
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
+from harpoon_presets import PRESETS, PresetSelection, change_preset, add_preset_menu
+from crystal_crasher import install
+
+
+class PresetTests(unittest.TestCase):
+    def test_saved_choice_and_invalid_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/'preset.json'
+            selection = PresetSelection(path)
+            self.assertEqual(selection.current().key, 'halibut')
+            selection.select('crystal_crasher')
+            self.assertEqual(PresetSelection(path).detector(), 'crystal')
+            for invalid in ('broken', '[]', '{"harpoon": "unknown"}'):
+                path.write_text(invalid, encoding='utf-8')
+                self.assertEqual(PresetSelection(path).detector(), 'green')
+            with self.assertRaises(ValueError):
+                selection.select('unknown')
+            self.assertEqual(selection.detector(), 'crystal')
+
+    def test_switch_stops_before_changing_and_save_failure_keeps_choice(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection = PresetSelection(Path(folder)/'preset.json')
+            events=[]
+            app=SimpleNamespace(stop=lambda:events.append(selection.detector()),status=SimpleNamespace(set=Mock()))
+            change_preset(app,selection,'crystal_crasher')
+            self.assertEqual(events,['green'])
+            self.assertEqual(selection.detector(),'crystal')
+            # A failed write must not silently change the active detector.
+            selection.path = Path(folder)  # directory cannot be replaced with JSON
+            with self.assertRaises(OSError):
+                change_preset(app,selection,'halibut')
+            self.assertEqual(selection.detector(),'crystal')
+
+    def test_detector_and_final_click_validation_follow_selection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection=PresetSelection(Path(folder)/'preset.json')
+            calls=[]
+            green=[(10,20,15,.9)]
+            base=SimpleNamespace(_safe_green_area=lambda *args:calls.append('green') or 'green')
+            menu=SimpleNamespace(_original_detect=lambda frame:green.copy())
+            install(base,menu,selection.detector)
+            frame=cv2.imread(str(Path(__file__).parent/'fixtures/crystal/pull_0.png'))
+            self.assertEqual(menu._original_detect(frame),green)
+            class Capture:
+                def grab(self,region):return frame
+            mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
+            target=dict(x=105,y=105,r=75)
+            self.assertEqual(base._safe_green_area(Capture(),mouse,target),'green')
+            selection.select('crystal_crasher')
+            self.assertNotIn(green[0],menu._original_detect(frame))
+            self.assertEqual(len(menu._original_detect(frame)),1)
+            self.assertIsNotNone(base._safe_green_area(Capture(),mouse,target))
+            frame[:]=0
+            self.assertEqual(menu._original_detect(frame),[])
+            self.assertIsNone(base._safe_green_area(Capture(),mouse,target))
+            self.assertEqual(calls,['green'])
+
+    @unittest.skipUnless(sys.platform == 'win32', 'Native Windows menu check')
+    def test_native_menu_saves_selection_and_stops(self):
+        import tkinter as tk
+        from tkinter import ttk
+        with tempfile.TemporaryDirectory() as folder:
+            root=tk.Tk();root.withdraw()
+            try:
+                box=ttk.Frame(root);box.pack()
+                actions=ttk.Frame(box);actions.pack()
+                app=SimpleNamespace(root=root,start=ttk.Button(actions),stop=Mock(),status=tk.StringVar(root))
+                selection=PresetSelection(Path(folder)/'preset.json')
+                add_preset_menu(app,selection)
+                self.assertEqual(tuple(app.harpoon_menu['values']),tuple(p.label for p in PRESETS))
+                app.harpoon_menu.set('Crystal Crasher')
+                app.harpoon_menu.event_generate('<<ComboboxSelected>>')
+                root.update()
+                app.stop.assert_called_once()
+                self.assertEqual(PresetSelection(selection.path).current().key,'crystal_crasher')
+            finally:
+                root.destroy()
+================================================================================
+END FILE: tests/test_presets.py
+================================================================================
+
+================================================================================
 FILE: tests/test_release.py
 ================================================================================
 import ast
@@ -4408,7 +4621,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.1.0 — ADDED CRYSTAL CRASHER\n'
+            'Version: 1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

@@ -56,7 +56,7 @@ def detect_crystal(frame):
     return unique
 
 
-def install(base, menu):
+def install(base, menu, selected_detector=None):
     """Extend both tracking and final pre-click validation; preserve green detection."""
     if getattr(base, '_crystal_installed', False):
         return
@@ -65,10 +65,18 @@ def install(base, menu):
     original_safe = base._safe_green_area
 
     def detect_all(frame):
+        choice = selected_detector() if selected_detector else 'all'
+        if choice == 'green':
+            return original_detect(frame)
+        if choice == 'crystal':
+            return detect_crystal(frame)
         return sorted(original_detect(frame) + detect_crystal(frame),
                       key=lambda item:item[3], reverse=True)
 
     def safe_area(capture, mouse, target):
+        choice = selected_detector() if selected_detector else 'all'
+        if choice == 'green':
+            return original_safe(capture, mouse, target)
         # Validate only a small fresh crop around the tracked button before clicking.
         vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
         half = max(20, round(target['r']*1.4))
@@ -83,7 +91,7 @@ def install(base, menu):
                 allowed = np.zeros(frame.shape[:2], np.float32)
                 cv2.circle(allowed, (x,y), 3, 5, -1)
                 return (left+x,top+y), allowed, left, top
-        return original_safe(capture, mouse, target)
+        return None if choice == 'crystal' else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all
     base._safe_green_area = safe_area

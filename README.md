@@ -1,4 +1,10 @@
-# Fisch Pull 1.1.0
+# Fisch Pull 1.2.0
+
+**v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE**
+
+Choose **Halibut Harpoon Gun** (green PULL) or **Crystal Crasher** (gold PULL!) from the saved **Harpoon gun** dropdown above Start/Stop. The app remembers your choice. Changing guns stops the macro and clears pending targets; press your Start hotkey when ready. The existing delay applies to either gun. New installations default to Halibut. Future supported guns can be added to the preset registry in `src/harpoon_presets.py` with a corresponding detector route.
+
+The v1.2.0 Windows build is being prepared; the v1.1.0 download below does not have this menu.
 
 **v1.1.0 — ADDED CRYSTAL CRASHER**
 
@@ -82,7 +88,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.1.0 and a Check for updates button. It makes no startup
+The app displays version 1.2.0 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

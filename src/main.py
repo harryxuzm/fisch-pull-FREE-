@@ -31,11 +31,14 @@ def launch():
         import fisch_recovery
         import fisch_auto
         from crystal_crasher import install
-        install(base, fisch_menu)
+        from harpoon_presets import PresetSelection, add_preset_menu
+        presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
+        install(base, fisch_menu, presets.detector)
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
             original_init(self, root)
+            add_preset_menu(self, presets)
             add_release_controls(self)
         fisch_auto.AutoMenu.__init__ = release_init
         base.Mouse.send = fisch_auto.timed_send
@@ -57,7 +60,9 @@ def self_test():
     import fisch_recovery
     import fisch_auto
     from crystal_crasher import install
-    install(fisch_tracking, fisch_menu)
+    from harpoon_presets import PresetSelection, add_preset_menu
+    presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
+    install(fisch_tracking, fisch_menu, presets.detector)
     root = tkinter.Tk()
     root.withdraw()
     root.update_idletasks()
