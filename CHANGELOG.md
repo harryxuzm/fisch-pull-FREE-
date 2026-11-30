@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
+
+- Great Dream Waker now clicks both white PULL! and green CURSE! buttons, as requested. This supersedes the v1.3.0 CURSE exclusion.
+- CURSE requires its own green circular rim, dark interior, and matching lettering; arbitrary green background remains excluded.
+- Both button types use the same configured hover delay and fresh pre-click validation. Halibut and Crystal Crasher presets remain separate.
+- Updated the preset description and regression tests for CURSE at multiple scales, simultaneous PULL/CURSE, and final click validation.
+
 ## v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING
 
 - Adds a saved Great Dream Waker preset: recognizes white PULL! lettering on dark gray/cyan-rimmed buttons from the supplied clip. Rejects CURSE! decoys and filled success flashes.

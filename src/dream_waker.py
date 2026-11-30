@@ -1,4 +1,4 @@
-"""Great Dream Waker: white PULL! text with a gray/cyan circular rim."""
+"""Great Dream Waker: click verified PULL! and green CURSE! buttons."""
 import base64
 import cv2
 import numpy as np
@@ -7,17 +7,30 @@ TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAB4H+B
 TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28,64) > 0
 
 
+CURSE_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYIYAAAQwAHxhz+D4fjAA/mHP8fz+MADkYc45iOAwAcBhzjuA4DABgGHOO4DgMAGAYc5x4P4wAYBhz/D4/jABgGHP4Hx8MAGAYc7gHOAAAcBhzmAM4AABwHGOcQxgMAD+P44z/P44AH4/Djn4/zgAPA4OOPB+MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+CURSE_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(CURSE_BITS), np.uint8)).reshape(28,64) > 0
+
+def curse_text(frame):
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    return ((hsv[:,:,0]>=45)&(hsv[:,:,0]<=95)&(hsv[:,:,1]<155)&(hsv[:,:,2]>170))
+
+
 def white_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     return (hsv[:,:,1] < 65) & (hsv[:,:,2] > 140)
 
 
-def detect_dream(frame):
+def _detect_style(frame, curse=False):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     # Gray outlines can be dim; cyan outlines are the highlighted form.
     rim=(((hsv[:,:,1] < 65) & (hsv[:,:,2] >= 55)) |
          ((hsv[:,:,0] >= 85) & (hsv[:,:,0] <= 115) &
           (hsv[:,:,1] >= 65) & (hsv[:,:,2] >= 130))).astype(np.uint8)*255
+    if curse:
+        rim=((hsv[:,:,0]>=45)&(hsv[:,:,0]<=85)&(hsv[:,:,1]>=90)&(hsv[:,:,2]>=140)).astype(np.uint8)*255
+    text_mask=curse_text if curse else white_text
+    reference=CURSE_TEXT if curse else TEXT
+    text_width=.80 if curse else .72
     contours=cv2.findContours(rim,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)[0]
     candidates=[]
     for contour in contours:
@@ -28,13 +41,13 @@ def detect_dream(frame):
         if cv2.contourArea(contour)/max(1,np.pi*radius**2)>=.84:
             candidates.append((cx,cy,radius))
     # Text-seeded candidates survive a glow ring crossing the button outline.
-    words=cv2.morphologyEx(white_text(frame).astype(np.uint8)*255,
+    words=cv2.morphologyEx(text_mask(frame).astype(np.uint8)*255,
                            cv2.MORPH_CLOSE,np.ones((3,13),np.uint8))
     for contour in cv2.findContours(words,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
         x,y,w,h=cv2.boundingRect(contour)
         if 18<=w<=280 and 6<=h<=70 and 2.2<w/h<5.5:
             for scale in (.95,1.,1.05,1.10):
-                candidates.append((x+(w-1)/2,y+(h-1)/2,w/1.4*scale))
+                candidates.append((x+(w-1)/2,y+(h-1)/2,w/(1.6 if curse else 1.4)*scale))
     matches=[]
     for cx,cy,radius in candidates:
         angles=np.linspace(0,2*np.pi,96,endpoint=False)
@@ -55,16 +68,16 @@ def detect_dream(frame):
         best=0.
         for scale in (.90,.95,1.,1.05,1.10):
             rr=radius*scale
-            left,right=round(cx-rr*.72),round(cx+rr*.72)
+            left,right=round(cx-rr*text_width),round(cx+rr*text_width)
             top,bottom=round(cy-rr*.27),round(cy+rr*.27)
             if left<0 or top<0 or right>frame.shape[1] or bottom>frame.shape[0]:
                 continue
-            sample=white_text(cv2.resize(frame[top:bottom,left:right],(64,28)))
+            sample=text_mask(cv2.resize(frame[top:bottom,left:right],(64,28)))
             padded=np.pad(sample,1)
             for dy in range(3):
                 for dx in range(3):
                     ink=padded[dy:dy+28,dx:dx+64]
-                    score=2*np.count_nonzero(ink&TEXT)/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
+                    score=2*np.count_nonzero(ink&reference)/max(1,np.count_nonzero(ink)+np.count_nonzero(reference))
                     best=max(best,float(score))
         if best>=.76:
             matches.append((round(cx),round(cy),radius,best))
@@ -73,3 +86,10 @@ def detect_dream(frame):
         if not any((item[0]-old[0])**2+(item[1]-old[1])**2<(.5*min(item[2],old[2]))**2 for old in unique):
             unique.append(item)
     return unique
+
+
+def detect_dream(frame):
+    # Only Dream Waker enables CURSE recognition. Both paths require a matching
+    # circular rim, dark fill, and lettering, and share final click validation.
+    return sorted(_detect_style(frame)+_detect_style(frame,curse=True),
+                  key=lambda item:item[3],reverse=True)

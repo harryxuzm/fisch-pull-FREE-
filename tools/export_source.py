@@ -16,7 +16,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING\n'
+            'Version: 1.3.1 — GREAT DREAM WAKER NOW HITS CURSE\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

@@ -1,4 +1,10 @@
-# Fisch Pull 1.3.0
+# Fisch Pull 1.3.1
+
+**v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE**
+
+Great Dream Waker now clicks **both PULL! and CURSE!**, using matching text and rim checks plus your configured hover delay. Select the Great Dream Waker preset. Halibut and Crystal Crasher keep their own button recognition. This supersedes the v1.3.0 CURSE exclusion described in the historical notes below.
+
+The v1.3.1 Windows build is being prepared; the older download below excludes CURSE.
 
 **v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING**
 
@@ -100,7 +106,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.3.0 and a Check for updates button. It makes no startup
+The app displays version 1.3.1 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

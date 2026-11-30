@@ -1,5 +1,5 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Version: 1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING
+Version: 1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
@@ -109,6 +109,13 @@ FILE: CHANGELOG.md
 ================================================================================
 # Changelog
 
+## v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
+
+- Great Dream Waker now clicks both white PULL! and green CURSE! buttons, as requested. This supersedes the v1.3.0 CURSE exclusion.
+- CURSE requires its own green circular rim, dark interior, and matching lettering; arbitrary green background remains excluded.
+- Both button types use the same configured hover delay and fresh pre-click validation. Halibut and Crystal Crasher presets remain separate.
+- Updated the preset description and regression tests for CURSE at multiple scales, simultaneous PULL/CURSE, and final click validation.
+
 ## v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING
 
 - Adds a saved Great Dream Waker preset: recognizes white PULL! lettering on dark gray/cyan-rimmed buttons from the supplied clip. Rejects CURSE! decoys and filled success flashes.
@@ -203,7 +210,13 @@ END FILE: LICENSE
 ================================================================================
 FILE: README.md
 ================================================================================
-# Fisch Pull 1.3.0
+# Fisch Pull 1.3.1
+
+**v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE**
+
+Great Dream Waker now clicks **both PULL! and CURSE!**, using matching text and rim checks plus your configured hover delay. Select the Great Dream Waker preset. Halibut and Crystal Crasher keep their own button recognition. This supersedes the v1.3.0 CURSE exclusion described in the historical notes below.
+
+The v1.3.1 Windows build is being prepared; the older download below excludes CURSE.
 
 **v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING**
 
@@ -305,7 +318,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.3.0 and a Check for updates button. It makes no startup
+The app displays version 1.3.1 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
@@ -535,7 +548,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.3.0"
+#define AppVersion "1.3.1"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -619,7 +632,7 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.3.0'
+VERSION = '1.3.1'
 ================================================================================
 END FILE: src/app_version.py
 ================================================================================
@@ -741,7 +754,7 @@ END FILE: src/crystal_crasher.py
 ================================================================================
 FILE: src/dream_waker.py
 ================================================================================
-"""Great Dream Waker: white PULL! text with a gray/cyan circular rim."""
+"""Great Dream Waker: click verified PULL! and green CURSE! buttons."""
 import base64
 import cv2
 import numpy as np
@@ -750,17 +763,30 @@ TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAB4H+B
 TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28,64) > 0
 
 
+CURSE_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYIYAAAQwAHxhz+D4fjAA/mHP8fz+MADkYc45iOAwAcBhzjuA4DABgGHOO4DgMAGAYc5x4P4wAYBhz/D4/jABgGHP4Hx8MAGAYc7gHOAAAcBhzmAM4AABwHGOcQxgMAD+P44z/P44AH4/Djn4/zgAPA4OOPB+MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+CURSE_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(CURSE_BITS), np.uint8)).reshape(28,64) > 0
+
+def curse_text(frame):
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    return ((hsv[:,:,0]>=45)&(hsv[:,:,0]<=95)&(hsv[:,:,1]<155)&(hsv[:,:,2]>170))
+
+
 def white_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     return (hsv[:,:,1] < 65) & (hsv[:,:,2] > 140)
 
 
-def detect_dream(frame):
+def _detect_style(frame, curse=False):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     # Gray outlines can be dim; cyan outlines are the highlighted form.
     rim=(((hsv[:,:,1] < 65) & (hsv[:,:,2] >= 55)) |
          ((hsv[:,:,0] >= 85) & (hsv[:,:,0] <= 115) &
           (hsv[:,:,1] >= 65) & (hsv[:,:,2] >= 130))).astype(np.uint8)*255
+    if curse:
+        rim=((hsv[:,:,0]>=45)&(hsv[:,:,0]<=85)&(hsv[:,:,1]>=90)&(hsv[:,:,2]>=140)).astype(np.uint8)*255
+    text_mask=curse_text if curse else white_text
+    reference=CURSE_TEXT if curse else TEXT
+    text_width=.80 if curse else .72
     contours=cv2.findContours(rim,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)[0]
     candidates=[]
     for contour in contours:
@@ -771,13 +797,13 @@ def detect_dream(frame):
         if cv2.contourArea(contour)/max(1,np.pi*radius**2)>=.84:
             candidates.append((cx,cy,radius))
     # Text-seeded candidates survive a glow ring crossing the button outline.
-    words=cv2.morphologyEx(white_text(frame).astype(np.uint8)*255,
+    words=cv2.morphologyEx(text_mask(frame).astype(np.uint8)*255,
                            cv2.MORPH_CLOSE,np.ones((3,13),np.uint8))
     for contour in cv2.findContours(words,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
         x,y,w,h=cv2.boundingRect(contour)
         if 18<=w<=280 and 6<=h<=70 and 2.2<w/h<5.5:
             for scale in (.95,1.,1.05,1.10):
-                candidates.append((x+(w-1)/2,y+(h-1)/2,w/1.4*scale))
+                candidates.append((x+(w-1)/2,y+(h-1)/2,w/(1.6 if curse else 1.4)*scale))
     matches=[]
     for cx,cy,radius in candidates:
         angles=np.linspace(0,2*np.pi,96,endpoint=False)
@@ -798,16 +824,16 @@ def detect_dream(frame):
         best=0.
         for scale in (.90,.95,1.,1.05,1.10):
             rr=radius*scale
-            left,right=round(cx-rr*.72),round(cx+rr*.72)
+            left,right=round(cx-rr*text_width),round(cx+rr*text_width)
             top,bottom=round(cy-rr*.27),round(cy+rr*.27)
             if left<0 or top<0 or right>frame.shape[1] or bottom>frame.shape[0]:
                 continue
-            sample=white_text(cv2.resize(frame[top:bottom,left:right],(64,28)))
+            sample=text_mask(cv2.resize(frame[top:bottom,left:right],(64,28)))
             padded=np.pad(sample,1)
             for dy in range(3):
                 for dx in range(3):
                     ink=padded[dy:dy+28,dx:dx+64]
-                    score=2*np.count_nonzero(ink&TEXT)/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
+                    score=2*np.count_nonzero(ink&reference)/max(1,np.count_nonzero(ink)+np.count_nonzero(reference))
                     best=max(best,float(score))
         if best>=.76:
             matches.append((round(cx),round(cy),radius,best))
@@ -816,6 +842,13 @@ def detect_dream(frame):
         if not any((item[0]-old[0])**2+(item[1]-old[1])**2<(.5*min(item[2],old[2]))**2 for old in unique):
             unique.append(item)
     return unique
+
+
+def detect_dream(frame):
+    # Only Dream Waker enables CURSE recognition. Both paths require a matching
+    # circular rim, dark fill, and lettering, and share final click validation.
+    return sorted(_detect_style(frame)+_detect_style(frame,curse=True),
+                  key=lambda item:item[3],reverse=True)
 ================================================================================
 END FILE: src/dream_waker.py
 ================================================================================
@@ -4172,7 +4205,7 @@ class HarpoonPreset:
 
 PRESETS = (
     HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green', 'green PULL', 'Green PULL buttons', '#37b982'),
-    HarpoonPreset('great_dream_waker', 'Great Dream Waker', 'dream', 'white PULL!', 'White PULL! on dark buttons; ignores CURSE!', '#65ddff'),
+    HarpoonPreset('great_dream_waker', 'Great Dream Waker', 'dream', 'PULL! or CURSE!', 'Clicks white PULL! and green CURSE! buttons', '#65ddff'),
     HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal', 'gold/orange PULL!', 'Gold/orange PULL! and PULL! (2) buttons', '#ffbc63'),
 )
 BY_KEY = {preset.key: preset for preset in PRESETS}
@@ -4702,7 +4735,7 @@ END FILE: tests/fixtures/crystal/README.txt
 ================================================================================
 FILE: tests/fixtures/dream/README.txt
 ================================================================================
-Small button crops from the user-supplied Great Dream Waker clip. PULL centers approximately (105,105). Times: 2.57, 3.43, 6.0, 6.86, 7.72, 9.44, 10.29, 11.15, 12.01. curse.png is the CURSE! decoy at 7.72s and must be rejected. Only the Dream Waker preset accepts these gray/cyan PULL! buttons.
+Small button crops from the user-supplied Great Dream Waker clip. PULL centers approximately (105,105). Times: 2.57, 3.43, 6.0, 6.86, 7.72, 9.44, 10.29, 11.15, 12.01. curse.png is the CURSE! button at 7.72s; v1.3.1 accepts it in the Dream Waker preset at the publisher's request. Only the Dream Waker preset accepts these gray/cyan PULL! buttons.
 ================================================================================
 END FILE: tests/fixtures/dream/README.txt
 ================================================================================
@@ -4815,11 +4848,24 @@ class DreamTests(unittest.TestCase):
                     self.assertLessEqual(abs(found[0][0]-105*scale),3)
                     self.assertLessEqual(abs(found[0][1]-105*scale),3)
 
-    def test_rejects_curse_blank_rim_and_success_flash(self):
-        self.assertEqual(detect_dream(cv2.imread(str(FIXTURES/'curse.png'))),[])
+    def test_hits_curse_at_center_once(self):
+        frame=cv2.imread(str(FIXTURES/'curse.png'))
+        for scale in (.6,1.,1.4):
+            matches=detect_dream(cv2.resize(frame,None,fx=scale,fy=scale))
+            self.assertEqual(len(matches),1)
+            self.assertLessEqual(abs(matches[0][0]-105*scale),3)
+            self.assertLessEqual(abs(matches[0][1]-105*scale),3)
+        pull=cv2.imread(str(FIXTURES/'pull_0.png'))
+        self.assertEqual(len(detect_dream(np.concatenate([frame,pull],axis=1))),2)
+
+    def test_rejects_blank_rim_and_success_flash(self):
         frame=np.zeros((211,211,3),np.uint8)
         cv2.circle(frame,(105,105),74,(180,180,180),6)
         self.assertEqual(detect_dream(frame),[])
+        green=np.zeros_like(frame)
+        cv2.circle(green,(105,105),74,(90,240,80),6)
+        self.assertEqual(detect_dream(green),[])
+        self.assertEqual(detect_dream(np.full_like(frame,(60,140,60))),[])
         cv2.circle(frame,(105,105),68,(255,220,90),-1)
         self.assertEqual(detect_dream(frame),[])
 
@@ -4836,6 +4882,9 @@ class DreamTests(unittest.TestCase):
             def grab(self,region):return frame
         mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
         self.assertIsNotNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=70)))
+        frame[:]=cv2.imread(str(FIXTURES/'curse.png'))
+        self.assertEqual(len(menu._original_detect(frame)),1)
+        self.assertIsNotNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=74)))
         choice[0]='crystal'
         self.assertEqual(menu._original_detect(frame),[])
         self.assertIsNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=70)))
@@ -5184,7 +5233,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING\n'
+            'Version: 1.3.1 — GREAT DREAM WAKER NOW HITS CURSE\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

@@ -26,11 +26,24 @@ class DreamTests(unittest.TestCase):
                     self.assertLessEqual(abs(found[0][0]-105*scale),3)
                     self.assertLessEqual(abs(found[0][1]-105*scale),3)
 
-    def test_rejects_curse_blank_rim_and_success_flash(self):
-        self.assertEqual(detect_dream(cv2.imread(str(FIXTURES/'curse.png'))),[])
+    def test_hits_curse_at_center_once(self):
+        frame=cv2.imread(str(FIXTURES/'curse.png'))
+        for scale in (.6,1.,1.4):
+            matches=detect_dream(cv2.resize(frame,None,fx=scale,fy=scale))
+            self.assertEqual(len(matches),1)
+            self.assertLessEqual(abs(matches[0][0]-105*scale),3)
+            self.assertLessEqual(abs(matches[0][1]-105*scale),3)
+        pull=cv2.imread(str(FIXTURES/'pull_0.png'))
+        self.assertEqual(len(detect_dream(np.concatenate([frame,pull],axis=1))),2)
+
+    def test_rejects_blank_rim_and_success_flash(self):
         frame=np.zeros((211,211,3),np.uint8)
         cv2.circle(frame,(105,105),74,(180,180,180),6)
         self.assertEqual(detect_dream(frame),[])
+        green=np.zeros_like(frame)
+        cv2.circle(green,(105,105),74,(90,240,80),6)
+        self.assertEqual(detect_dream(green),[])
+        self.assertEqual(detect_dream(np.full_like(frame,(60,140,60))),[])
         cv2.circle(frame,(105,105),68,(255,220,90),-1)
         self.assertEqual(detect_dream(frame),[])
 
@@ -47,6 +60,9 @@ class DreamTests(unittest.TestCase):
             def grab(self,region):return frame
         mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
         self.assertIsNotNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=70)))
+        frame[:]=cv2.imread(str(FIXTURES/'curse.png'))
+        self.assertEqual(len(menu._original_detect(frame)),1)
+        self.assertIsNotNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=74)))
         choice[0]='crystal'
         self.assertEqual(menu._original_detect(frame),[])
         self.assertIsNone(base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=70)))

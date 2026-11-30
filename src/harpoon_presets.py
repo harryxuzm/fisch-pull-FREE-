@@ -17,7 +17,7 @@ class HarpoonPreset:
 
 PRESETS = (
     HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green', 'green PULL', 'Green PULL buttons', '#37b982'),
-    HarpoonPreset('great_dream_waker', 'Great Dream Waker', 'dream', 'white PULL!', 'White PULL! on dark buttons; ignores CURSE!', '#65ddff'),
+    HarpoonPreset('great_dream_waker', 'Great Dream Waker', 'dream', 'PULL! or CURSE!', 'Clicks white PULL! and green CURSE! buttons', '#65ddff'),
     HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal', 'gold/orange PULL!', 'Gold/orange PULL! and PULL! (2) buttons', '#ffbc63'),
 )
 BY_KEY = {preset.key: preset for preset in PRESETS}
