@@ -4,7 +4,7 @@
 
 Choose **Halibut Harpoon Gun** (green PULL) or **Crystal Crasher** (gold PULL!) from the saved **Harpoon gun** dropdown above Start/Stop. The app remembers your choice. Changing guns stops the macro and clears pending targets; press your Start hotkey when ready. The existing delay applies to either gun. New installations default to Halibut. Future supported guns can be added to the preset registry in `src/harpoon_presets.py` with a corresponding detector route.
 
-The v1.2.0 Windows build is being prepared; the v1.1.0 download below does not have this menu.
+The v1.2.0 Windows build passed all 14 tests, including the native preset dropdown test, and its packaged-app startup self-test.
 
 **v1.1.0 — ADDED CRYSTAL CRASHER**
 
@@ -37,21 +37,21 @@ The former single-file FischPull.pyw has been split into readable Python modules
 - [Update checker](src/release_updates.py)
 - [Windows build workflow](.github/workflows/build-windows.yml)
 
-## [⬇ Download Fisch Pull v1.1.0 for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46360113074/artifacts/15350147782)
+## [⬇ Download Fisch Pull v1.2.0 for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46361610484/artifacts/15350179917)
 
 **Windows 64-bit · No Python required · Includes desktop shortcut**
 
 1. Click **Download Fisch Pull for Windows** above. Sign into GitHub if prompted.
 2. Right-click **FischPull-Windows.zip** in your Downloads folder → **Extract All**.
-3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.1.0.exe** in the extracted folder.
+3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.2.0.exe** in the extracted folder.
 4. Launch **Fisch Pull** from the desktop shortcut. Default keys: **F3 start**, **F4 stop**.
 
 For a portable copy, open **FischPull.exe** from the extracted folder instead.
 
-[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46360113074)
+[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46361610484)
 
 The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
-This build passed ten code checks and a packaged-app dependency/GUI startup self-test;
+This build passed 14 code checks and a packaged-app dependency/GUI startup self-test;
 the existing green-button gameplay was confirmed by the publisher. Crystal Crasher still needs live testing. The artifact expires on **28 February 2027**.
 A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
 The update checker opens the release page; it does not automatically install updates.
