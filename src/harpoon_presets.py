@@ -17,6 +17,7 @@ class HarpoonPreset:
 
 PRESETS = (
     HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green', 'green PULL', 'Green PULL buttons', '#37b982'),
+    HarpoonPreset('great_dream_waker', 'Great Dream Waker', 'dream', 'white PULL!', 'White PULL! on dark buttons; ignores CURSE!', '#65ddff'),
     HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal', 'gold/orange PULL!', 'Gold/orange PULL! and PULL! (2) buttons', '#ffbc63'),
 )
 BY_KEY = {preset.key: preset for preset in PRESETS}
@@ -91,7 +92,7 @@ class PresetPreview:
 
     def create_text(self, *args, **options):
         preset = self.selection.current()
-        if options.get('text') == 'PULL' and preset.detector == 'crystal':
+        if options.get('text') == 'PULL' and preset.detector in ('crystal','dream'):
             options['text'] = 'PULL!'
         elif options.get('text') in ('Waiting for PULL', 'Waiting for green PULL'):
             options['text'] = 'Waiting for ' + preset.button_label

@@ -27,3 +27,9 @@ jobs:
             dist/SHA256SUMS.txt
             dist/BUILD_DEPENDENCIES.txt
           if-no-files-found: error
+      - name: Upload smaller installer-only download
+        uses: actions/upload-artifact@v4
+        with:
+          name: FischPull-Installer
+          path: dist/FischPull-Setup-*.exe
+          if-no-files-found: error

@@ -34,6 +34,8 @@ def launch():
         from harpoon_presets import PresetSelection, add_preset_menu
         presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
         install(base, fisch_menu, presets.detector)
+        from tracking_runtime import install as install_tracking
+        install_tracking(base)
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
@@ -63,6 +65,8 @@ def self_test():
     from harpoon_presets import PresetSelection, add_preset_menu
     presets = PresetSelection(DATA_DIR / 'harpoon_preset.json')
     install(fisch_tracking, fisch_menu, presets.detector)
+    from tracking_runtime import install as install_tracking
+    install_tracking(fisch_tracking)
     root = tkinter.Tk()
     root.withdraw()
     root.update_idletasks()

@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING
+
+- Adds a saved Great Dream Waker preset: recognizes white PULL! lettering on dark gray/cyan-rimmed buttons from the supplied clip. Rejects CURSE! decoys and filled success flashes.
+- Handles glow outlines crossing a PULL button using text-seeded circle checks.
+- Moves capture and recognition outside the shared click/scan lock, then rechecks generation, focus, freshness, and target identity before clicking.
+- Keeps target identity during small movement, treats large jumps as new buttons, and suppresses <=2px cursor jitter while remaining within the verified center.
+- Preserves the configured continuous hover delay; losing validation restarts it. No system timer changes.
+- Adds recorded Dream Waker fixtures and deterministic tests for timing, lock availability, stop/preset races, and target association.
+- Adds a smaller installer-only download alongside the combined installer/portable bundle.
+
+Recorded-video recognition and automated tests do not replace live gameplay testing.
+
 ## v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS
 
 - Crystal Crasher now recognizes the shifted PULL! text on numbered PULL! (2) buttons shown in the bug-report clip, in addition to the original layout.

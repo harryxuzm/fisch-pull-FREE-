@@ -1,0 +1,75 @@
+"""Great Dream Waker: white PULL! text with a gray/cyan circular rim."""
+import base64
+import cv2
+import numpy as np
+
+TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAB4H+BweHAHAHgf+HB4cAcAOB/4cHhwBwA4HHxweHAHADgcPHB4cAcAOBw8cHhwBwAwHDxweHAHADAcOHB4cAcAMB/4cHhwBwAwH/BweHAHADAf4HB4cAcAABwAcHhwBwAAHAB4cHAHADAcAH3wcAcAeBwAP/B/x/x4HAA/4H/H/HgcAA/Af8f8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28,64) > 0
+
+
+def white_text(frame):
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    return (hsv[:,:,1] < 65) & (hsv[:,:,2] > 140)
+
+
+def detect_dream(frame):
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    # Gray outlines can be dim; cyan outlines are the highlighted form.
+    rim=(((hsv[:,:,1] < 65) & (hsv[:,:,2] >= 55)) |
+         ((hsv[:,:,0] >= 85) & (hsv[:,:,0] <= 115) &
+          (hsv[:,:,1] >= 65) & (hsv[:,:,2] >= 130))).astype(np.uint8)*255
+    contours=cv2.findContours(rim,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)[0]
+    candidates=[]
+    for contour in contours:
+        x,y,w,h=cv2.boundingRect(contour)
+        if min(w,h)<26 or max(w,h)>400 or not .85 < w/h < 1.18:
+            continue
+        (cx,cy),radius=cv2.minEnclosingCircle(contour)
+        if cv2.contourArea(contour)/max(1,np.pi*radius**2)>=.84:
+            candidates.append((cx,cy,radius))
+    # Text-seeded candidates survive a glow ring crossing the button outline.
+    words=cv2.morphologyEx(white_text(frame).astype(np.uint8)*255,
+                           cv2.MORPH_CLOSE,np.ones((3,13),np.uint8))
+    for contour in cv2.findContours(words,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
+        x,y,w,h=cv2.boundingRect(contour)
+        if 18<=w<=280 and 6<=h<=70 and 2.2<w/h<5.5:
+            for scale in (.95,1.,1.05,1.10):
+                candidates.append((x+(w-1)/2,y+(h-1)/2,w/1.4*scale))
+    matches=[]
+    for cx,cy,radius in candidates:
+        angles=np.linspace(0,2*np.pi,96,endpoint=False)
+        samples=[]
+        for fraction in (.90,.95,1.,1.05,1.10):
+            xx=np.clip(np.rint(cx+radius*fraction*np.cos(angles)).astype(int),0,frame.shape[1]-1)
+            yy=np.clip(np.rint(cy+radius*fraction*np.sin(angles)).astype(int),0,frame.shape[0]-1)
+            samples.append(rim[yy,xx]>0)
+        if np.mean(np.any(samples,axis=0))<.85:
+            continue
+        # A filled blue success flash or a plain glow is not a live button.
+        x0,x1=max(0,int(cx-radius)),min(frame.shape[1],int(cx+radius)+1)
+        y0,y1=max(0,int(cy-radius)),min(frame.shape[0],int(cy+radius)+1)
+        yy,xx=np.ogrid[y0:y1,x0:x1]
+        inner=(xx-cx)**2+(yy-cy)**2<(radius*.70)**2
+        if np.count_nonzero((hsv[y0:y1,x0:x1,2]<150)&inner)/max(1,np.count_nonzero(inner))<.65:
+            continue
+        best=0.
+        for scale in (.90,.95,1.,1.05,1.10):
+            rr=radius*scale
+            left,right=round(cx-rr*.72),round(cx+rr*.72)
+            top,bottom=round(cy-rr*.27),round(cy+rr*.27)
+            if left<0 or top<0 or right>frame.shape[1] or bottom>frame.shape[0]:
+                continue
+            sample=white_text(cv2.resize(frame[top:bottom,left:right],(64,28)))
+            padded=np.pad(sample,1)
+            for dy in range(3):
+                for dx in range(3):
+                    ink=padded[dy:dy+28,dx:dx+64]
+                    score=2*np.count_nonzero(ink&TEXT)/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
+                    best=max(best,float(score))
+        if best>=.76:
+            matches.append((round(cx),round(cy),radius,best))
+    unique=[]
+    for item in sorted(matches,key=lambda item:item[3],reverse=True):
+        if not any((item[0]-old[0])**2+(item[1]-old[1])**2<(.5*min(item[2],old[2]))**2 for old in unique):
+            unique.append(item)
+    return unique

@@ -2,6 +2,7 @@
 import base64
 import cv2
 import numpy as np
+from dream_waker import detect_dream
 
 TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+Hg4cA8AcA/8eDhwDwBwD/x4OHAPAHAOHng4cA8AcA4eeDhwDwBwDh54OHAPAHAOHHg4cA8AcA/8eDhwDwBwD/h4OHAPAHAP8Hg4cA8AcA4AeDhwDwAADgB4eHAPAAAOADxwcA8AcA4AP/B/z/zwDgAf4H/P/HAOAAfAf8/8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28, 64)
@@ -76,6 +77,8 @@ def install(base, menu, selected_detector=None):
             return original_detect(frame)
         if choice == 'crystal':
             return detect_crystal(frame)
+        if choice == 'dream':
+            return detect_dream(frame)
         return sorted(original_detect(frame) + detect_crystal(frame),
                       key=lambda item:item[3], reverse=True)
 
@@ -91,13 +94,14 @@ def install(base, menu, selected_detector=None):
         if right <= left or bottom <= top:
             return None
         frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
-        for x,y,radius,score in detect_crystal(frame):
+        detector=detect_dream if choice == 'dream' else detect_crystal
+        for x,y,radius,score in detector(frame):
             if ((left+x-target['x'])**2+(top+y-target['y'])**2 <= max(15,target['r']*.55)**2
                     and target['r']*.65 <= radius <= target['r']*1.5):
                 allowed = np.zeros(frame.shape[:2], np.float32)
                 cv2.circle(allowed, (x,y), 3, 5, -1)
                 return (left+x,top+y), allowed, left, top
-        return None if choice == 'crystal' else original_safe(capture, mouse, target)
+        return None if choice in ('crystal','dream') else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all
     base._safe_green_area = safe_area

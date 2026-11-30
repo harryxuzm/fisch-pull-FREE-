@@ -1,4 +1,10 @@
-# Fisch Pull 1.2.1
+# Fisch Pull 1.3.0
+
+**v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING**
+
+Choose **Great Dream Waker** for dark PULL! buttons with white text and gray/cyan rims; green CURSE! decoys are ignored. Halibut and Crystal Crasher remain separate presets. Capture no longer blocks the shared tracking lock, small cursor jitter is ignored, and target changes are checked before clicking. Your configured hover delay still applies in full.
+
+The v1.3.0 Windows build is being prepared; the older download below does not include Dream Waker.
 
 **v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS**
 
@@ -67,7 +73,7 @@ The update checker opens the release page; it does not automatically install upd
 ## Developer build instructions
 
 Windows x64 release project, prepared from the publisher's working FischPull.pyw.
-The detector, hover timing, hotkeys, retry logic and counting behavior are preserved.
+The original green detector, configured hover duration, hotkeys, retry logic, and counting behavior are retained. Version 1.3.0 installs a revised scan/click runtime for lock separation, stable association, and cursor jitter suppression.
 This project extracts the four embedded modules into ordinary source files; future
 releases are built from these files instead of running a chain of patch scripts.
 
@@ -94,7 +100,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.2.1 and a Check for updates button. It makes no startup
+The app displays version 1.3.0 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
