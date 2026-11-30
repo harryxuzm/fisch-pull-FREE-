@@ -1,4 +1,10 @@
-# Fisch Pull 1.3.1
+# Fisch Pull 1.3.2
+
+**v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY**
+
+Dream Waker and Crystal Crasher now use a fresh local button image to keep tracking and hover timing alive when the background scan is slow. Moving-button positions no longer get overwritten by older scan results; local checks favor the nearest button and allow more movement inside the crop. Your full delay is retained, and stale/missing button images still cannot click. Halibut retains its working rules. Dream Waker continues to hit both PULL! and CURSE!.
+
+The v1.3.2 build is being prepared; the older download below does not include this fix.
 
 **v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE**
 
@@ -106,7 +112,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.3.1 and a Check for updates button. It makes no startup
+The app displays version 1.3.2 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

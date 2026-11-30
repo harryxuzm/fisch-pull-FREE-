@@ -26,6 +26,16 @@ class DreamTests(unittest.TestCase):
                     self.assertLessEqual(abs(found[0][0]-105*scale),3)
                     self.assertLessEqual(abs(found[0][1]-105*scale),3)
 
+    def test_moving_buttons_from_consistency_report(self):
+        paths=sorted(FIXTURES.glob('moving_*.png'))
+        self.assertEqual(len(paths),5)
+        for path in paths:
+            with self.subTest(path=path.name):
+                matches=detect_dream(cv2.imread(str(path)))
+                self.assertEqual(len(matches),1)
+                self.assertLessEqual(abs(matches[0][0]-105),3)
+                self.assertLessEqual(abs(matches[0][1]-105),3)
+
     def test_hits_curse_at_center_once(self):
         frame=cv2.imread(str(FIXTURES/'curse.png'))
         for scale in (.6,1.,1.4):

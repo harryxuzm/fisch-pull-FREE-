@@ -32,16 +32,19 @@ class TrackingTests(unittest.TestCase):
         runtime.update_tracks(tracks,[],1.4,.2)
         self.assertEqual(tracks,[])
 
-    def run_clicker(self, mutation=None, lost_validation=False):
+    def run_clicker(self, mutation=None, lost_validation=False, advanced=False, scan_refresh=True, motion=False, old_crop=False, absent=False, jump=False):
         clock=[1.]
-        track=dict(x=100,y=100,r=60,seen=1.,due=1.2,clicked=False)
+        track=dict(x=100,y=100,r=60,seen=1. if scan_refresh else .88,due=1.2,clicked=False)
         cursor=[100,100];moves=[];sent=[];events=[];validation_count=[0]
         app=SimpleNamespace(lock=threading.RLock(),running=True,generation=0,tracks=[track],delay=.2,last_pointer=None)
+        if advanced:
+            app.harpoon_selection=SimpleNamespace(detector=lambda:advanced if isinstance(advanced,str) else 'dream')
         class Quit:
             def is_set(self):return clock[0]>=1.65
             def wait(self,duration):
                 clock[0]+=duration
-                track['seen']=clock[0]  # a continuing scan sees this stationary button
+                if scan_refresh:
+                    track['seen']=clock[0]  # continuing full scan, when enabled
         app.quit=Quit()
         def get_position(pointer):
             point=ctypes.cast(pointer,ctypes.POINTER(runtime.Point)).contents
@@ -65,7 +68,11 @@ class TrackingTests(unittest.TestCase):
             self.assertEqual(available,[True])
             if mutation:mutation(app)
             if lost_validation and 1.1<clock[0]<1.15:return None
-            return ((100+validation_count[0]%2,100),None,None,None)
+            if absent:return None
+            x=100+int((clock[0]-1)*100) if motion else 100+validation_count[0]%2
+            if jump and clock[0]>=1.15:x+=35
+            metadata=dict(captured_at=clock[0]-(.2 if old_crop else 0),radius=60,score=.9)
+            return ((x,100),None,None,None,metadata)
         base=SimpleNamespace(CAPTURE=Capture,_safe_green_area=validate,_hover_update=namespace['_hover_update'])
         with patch.object(runtime.time,'perf_counter',side_effect=lambda:clock[0]):
             runtime.click(app,base)
@@ -87,5 +94,45 @@ class TrackingTests(unittest.TestCase):
         for mutation in (lambda app:setattr(app,'running',False),
                          lambda app:setattr(app,'generation',app.generation+1),
                          lambda app:app.tracks.clear()):
-            sent,_,_=self.run_clicker(mutation)
+            for advanced in (False,True):
+                sent,_,_=self.run_clicker(mutation,advanced=advanced)
+                self.assertEqual(sent,[])
+
+    def test_fresh_local_check_allows_click_during_slow_full_scan(self):
+        old_sent,_,_=self.run_clicker(scan_refresh=False)
+        self.assertEqual(old_sent,[])  # old freshness gate reproduces track-without-click
+        green_sent,_,_=self.run_clicker(advanced='green',scan_refresh=False)
+        self.assertEqual(green_sent,[])  # Halibut retains its existing freshness rules
+        for preset in ('dream','crystal'):
+            sent,_,_=self.run_clicker(advanced=preset,scan_refresh=False)
+            self.assertEqual([flag for flag,_ in sent],[0x0002,0x0004])
+            self.assertGreaterEqual(sent[0][1],1.2)
+
+    def test_smooth_motion_preserves_full_hover_without_full_scan_updates(self):
+        sent,moves,_=self.run_clicker(advanced=True,scan_refresh=False,motion=True)
+        self.assertEqual([flag for flag,_ in sent],[0x0002,0x0004])
+        self.assertGreaterEqual(sent[0][1],1.2)
+        self.assertLess(sent[0][1],1.215)
+        self.assertTrue(moves)
+
+    def test_large_local_jump_restarts_delay(self):
+        sent,_,_=self.run_clicker(advanced=True,jump=True)
+        self.assertEqual(len(sent),2)
+        self.assertGreaterEqual(sent[0][1],1.35)
+
+    def test_fresh_evidence_is_required_in_advanced_mode(self):
+        for options in (dict(absent=True),dict(old_crop=True)):
+            sent,_,_=self.run_clicker(advanced=True,**options)
             self.assertEqual(sent,[])
+        sent,_,_=self.run_clicker(advanced=True,lost_validation=True)
+        self.assertGreaterEqual(sent[0][1],1.35)
+
+    def test_old_full_frame_cannot_rewind_new_local_position(self):
+        track=dict(x=120,y=100,r=60,seen=1.2,due=1.3,clicked=False,_verified_at=1.2)
+        tracks=[track]
+        runtime.update_advanced_tracks(tracks,[(100,100,60,.9)],1.25,.2,captured_at=1.1)
+        self.assertEqual(len(tracks),1)
+        self.assertEqual((track['x'],track['seen']),(120,1.2))
+        runtime.update_advanced_tracks(tracks,[(140,100,60,.9)],1.3,.2,captured_at=1.29)
+        self.assertEqual(len(tracks),1)
+        self.assertEqual(track['x'],140)

@@ -4,7 +4,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -100,6 +100,18 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(menu._original_detect(frame),[])
             self.assertIsNone(base._safe_green_area(Capture(),mouse,target))
             self.assertEqual(calls,['green'])
+
+    def test_local_validation_stays_on_nearest_button(self):
+        base=SimpleNamespace(_safe_green_area=lambda *args:None)
+        menu=SimpleNamespace(_original_detect=lambda frame:[])
+        install(base,menu,lambda:'crystal')
+        frame=np.zeros((211,211,3),np.uint8)
+        class Capture:
+            def grab(self,region):return frame
+        mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
+        with patch('crystal_crasher.detect_crystal',return_value=[(125,105,60,.99),(105,105,60,.8)]):
+            result=base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=60))
+        self.assertEqual(result[0],(105,105))
 
     @unittest.skipUnless(sys.platform == 'win32', 'Native Windows menu check')
     def test_native_menu_saves_selection_and_stops(self):

@@ -1,5 +1,6 @@
 """Crystal Crasher gold PULL! recognition, sampled from the supplied clip."""
 import base64
+import time
 import cv2
 import numpy as np
 from dream_waker import detect_dream
@@ -88,19 +89,27 @@ def install(base, menu, selected_detector=None):
             return original_safe(capture, mouse, target)
         # Validate only a small fresh crop around the tracked button before clicking.
         vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
-        half = max(20, round(target['r']*1.4))
+        half = max(20, round(target['r']*2.0))
         left, top = max(vx,target['x']-half), max(vy,target['y']-half)
         right, bottom = min(vx+vw,target['x']+half+1), min(vy+vh,target['y']+half+1)
         if right <= left or bottom <= top:
             return None
+        captured_at=time.perf_counter()
         frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
         detector=detect_dream if choice == 'dream' else detect_crystal
+        matches=[]
         for x,y,radius,score in detector(frame):
-            if ((left+x-target['x'])**2+(top+y-target['y'])**2 <= max(15,target['r']*.55)**2
+            distance=(left+x-target['x'])**2+(top+y-target['y'])**2
+            if (distance <= max(15,target['r']*.85)**2
                     and target['r']*.65 <= radius <= target['r']*1.5):
-                allowed = np.zeros(frame.shape[:2], np.float32)
-                cv2.circle(allowed, (x,y), 3, 5, -1)
-                return (left+x,top+y), allowed, left, top
+                matches.append((distance,x,y,radius,score))
+        if matches:
+            # Stay on the closest verified button rather than jumping to a
+            # nearby brighter/high-scoring PULL or CURSE.
+            _,x,y,radius,score=min(matches,key=lambda item:item[0])
+            allowed = np.zeros(frame.shape[:2], np.float32)
+            cv2.circle(allowed, (x,y), 3, 5, -1)
+            return (left+x,top+y), allowed, left, top, dict(radius=radius,score=score,captured_at=captured_at)
         return None if choice in ('crystal','dream') else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all

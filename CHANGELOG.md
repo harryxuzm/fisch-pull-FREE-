@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY
+
+- Reproduced track-without-click when the full-frame scan is older than the 90 ms click gate. Dream Waker and Crystal now use a fresh local image to renew the target while the background scan is slow. A missing or stale local image still cannot click.
+- Local verification updates the target position; older full-frame results cannot pull it backward. The local crop is larger to accommodate moving buttons, and it chooses the nearest matching button instead of a brighter neighbor.
+- Keeps the full configured delay while following small continuous motion; lost validation, manual cursor departure, or a large local jump restarts the delay.
+- Reuses HSV conversion and native range masks in Dream Waker. All 354 frames of the latest report produce the same detection output as v1.3.1; measured average processing on this environment dropped from about 59 ms to 35 ms. This is not a performance guarantee for other PCs.
+- Halibut keeps its existing detector, target association, and click freshness/hover rules.
+- Adds moving-button crops and tests for slow scans, target rewinds, local jumps, stale/missing images, and nearest-button selection.
+
+Live gameplay confirmation is still required.
+
 ## v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
 
 - Great Dream Waker now clicks both white PULL! and green CURSE! buttons, as requested. This supersedes the v1.3.0 CURSE exclusion.

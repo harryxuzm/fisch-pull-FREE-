@@ -1,5 +1,5 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Version: 1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
+Version: 1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
@@ -109,6 +109,17 @@ FILE: CHANGELOG.md
 ================================================================================
 # Changelog
 
+## v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY
+
+- Reproduced track-without-click when the full-frame scan is older than the 90 ms click gate. Dream Waker and Crystal now use a fresh local image to renew the target while the background scan is slow. A missing or stale local image still cannot click.
+- Local verification updates the target position; older full-frame results cannot pull it backward. The local crop is larger to accommodate moving buttons, and it chooses the nearest matching button instead of a brighter neighbor.
+- Keeps the full configured delay while following small continuous motion; lost validation, manual cursor departure, or a large local jump restarts the delay.
+- Reuses HSV conversion and native range masks in Dream Waker. All 354 frames of the latest report produce the same detection output as v1.3.1; measured average processing on this environment dropped from about 59 ms to 35 ms. This is not a performance guarantee for other PCs.
+- Halibut keeps its existing detector, target association, and click freshness/hover rules.
+- Adds moving-button crops and tests for slow scans, target rewinds, local jumps, stale/missing images, and nearest-button selection.
+
+Live gameplay confirmation is still required.
+
 ## v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
 
 - Great Dream Waker now clicks both white PULL! and green CURSE! buttons, as requested. This supersedes the v1.3.0 CURSE exclusion.
@@ -210,7 +221,13 @@ END FILE: LICENSE
 ================================================================================
 FILE: README.md
 ================================================================================
-# Fisch Pull 1.3.1
+# Fisch Pull 1.3.2
+
+**v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY**
+
+Dream Waker and Crystal Crasher now use a fresh local button image to keep tracking and hover timing alive when the background scan is slow. Moving-button positions no longer get overwritten by older scan results; local checks favor the nearest button and allow more movement inside the crop. Your full delay is retained, and stale/missing button images still cannot click. Halibut retains its working rules. Dream Waker continues to hit both PULL! and CURSE!.
+
+The v1.3.2 build is being prepared; the older download below does not include this fix.
 
 **v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE**
 
@@ -318,7 +335,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.3.1 and a Check for updates button. It makes no startup
+The app displays version 1.3.2 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
@@ -548,7 +565,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.3.1"
+#define AppVersion "1.3.2"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -632,7 +649,7 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.3.1'
+VERSION = '1.3.2'
 ================================================================================
 END FILE: src/app_version.py
 ================================================================================
@@ -642,6 +659,7 @@ FILE: src/crystal_crasher.py
 ================================================================================
 """Crystal Crasher gold PULL! recognition, sampled from the supplied clip."""
 import base64
+import time
 import cv2
 import numpy as np
 from dream_waker import detect_dream
@@ -730,19 +748,27 @@ def install(base, menu, selected_detector=None):
             return original_safe(capture, mouse, target)
         # Validate only a small fresh crop around the tracked button before clicking.
         vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
-        half = max(20, round(target['r']*1.4))
+        half = max(20, round(target['r']*2.0))
         left, top = max(vx,target['x']-half), max(vy,target['y']-half)
         right, bottom = min(vx+vw,target['x']+half+1), min(vy+vh,target['y']+half+1)
         if right <= left or bottom <= top:
             return None
+        captured_at=time.perf_counter()
         frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
         detector=detect_dream if choice == 'dream' else detect_crystal
+        matches=[]
         for x,y,radius,score in detector(frame):
-            if ((left+x-target['x'])**2+(top+y-target['y'])**2 <= max(15,target['r']*.55)**2
+            distance=(left+x-target['x'])**2+(top+y-target['y'])**2
+            if (distance <= max(15,target['r']*.85)**2
                     and target['r']*.65 <= radius <= target['r']*1.5):
-                allowed = np.zeros(frame.shape[:2], np.float32)
-                cv2.circle(allowed, (x,y), 3, 5, -1)
-                return (left+x,top+y), allowed, left, top
+                matches.append((distance,x,y,radius,score))
+        if matches:
+            # Stay on the closest verified button rather than jumping to a
+            # nearby brighter/high-scoring PULL or CURSE.
+            _,x,y,radius,score=min(matches,key=lambda item:item[0])
+            allowed = np.zeros(frame.shape[:2], np.float32)
+            cv2.circle(allowed, (x,y), 3, 5, -1)
+            return (left+x,top+y), allowed, left, top, dict(radius=radius,score=score,captured_at=captured_at)
         return None if choice in ('crystal','dream') else original_safe(capture, mouse, target)
 
     menu._original_detect = detect_all
@@ -768,22 +794,24 @@ CURSE_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(CURSE_BITS), np.uint8)
 
 def curse_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    return ((hsv[:,:,0]>=45)&(hsv[:,:,0]<=95)&(hsv[:,:,1]<155)&(hsv[:,:,2]>170))
+    return cv2.inRange(hsv,(45,0,171),(95,154,255))>0
 
 
 def white_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    return (hsv[:,:,1] < 65) & (hsv[:,:,2] > 140)
+    return cv2.inRange(hsv,(0,0,141),(179,64,255))>0
 
 
-def _detect_style(frame, curse=False):
-    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    # Gray outlines can be dim; cyan outlines are the highlighted form.
-    rim=(((hsv[:,:,1] < 65) & (hsv[:,:,2] >= 55)) |
-         ((hsv[:,:,0] >= 85) & (hsv[:,:,0] <= 115) &
-          (hsv[:,:,1] >= 65) & (hsv[:,:,2] >= 130))).astype(np.uint8)*255
+def _detect_style(frame, curse=False, hsv=None):
+    if hsv is None:
+        hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     if curse:
-        rim=((hsv[:,:,0]>=45)&(hsv[:,:,0]<=85)&(hsv[:,:,1]>=90)&(hsv[:,:,2]>=140)).astype(np.uint8)*255
+        rim=cv2.inRange(hsv,(45,90,140),(85,255,255))
+        words_mask=cv2.inRange(hsv,(45,0,171),(95,154,255))
+    else:
+        rim=cv2.bitwise_or(cv2.inRange(hsv,(0,0,55),(179,64,255)),
+                           cv2.inRange(hsv,(85,65,130),(115,255,255)))
+        words_mask=cv2.inRange(hsv,(0,0,141),(179,64,255))
     text_mask=curse_text if curse else white_text
     reference=CURSE_TEXT if curse else TEXT
     text_width=.80 if curse else .72
@@ -797,7 +825,7 @@ def _detect_style(frame, curse=False):
         if cv2.contourArea(contour)/max(1,np.pi*radius**2)>=.84:
             candidates.append((cx,cy,radius))
     # Text-seeded candidates survive a glow ring crossing the button outline.
-    words=cv2.morphologyEx(text_mask(frame).astype(np.uint8)*255,
+    words=cv2.morphologyEx(words_mask,
                            cv2.MORPH_CLOSE,np.ones((3,13),np.uint8))
     for contour in cv2.findContours(words,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
         x,y,w,h=cv2.boundingRect(contour)
@@ -847,7 +875,8 @@ def _detect_style(frame, curse=False):
 def detect_dream(frame):
     # Only Dream Waker enables CURSE recognition. Both paths require a matching
     # circular rim, dark fill, and lettering, and share final click validation.
-    return sorted(_detect_style(frame)+_detect_style(frame,curse=True),
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    return sorted(_detect_style(frame,hsv=hsv)+_detect_style(frame,curse=True,hsv=hsv),
                   key=lambda item:item[3],reverse=True)
 ================================================================================
 END FILE: src/dream_waker.py
@@ -4612,9 +4641,39 @@ def update_tracks(tracks, detections, now, delay, left=0, top=0):
         used.add(index)
 
 
-def current_target(app, target, generation, now):
+def advanced_mode(app):
+    selection=getattr(app,'harpoon_selection',None)
+    return selection is not None and selection.detector() in ('dream','crystal')
+
+
+def update_advanced_tracks(tracks, detections, now, delay, left=0, top=0, captured_at=None):
+    """Keep local verification authoritative over a slower, older full scan."""
+    captured_at=now if captured_at is None else captured_at
+    tracks[:]=[track for track in tracks if now-track['seen']<.25]
+    used=set()
+    for x,y,radius,score in detections:
+        x,y=x+left,y+top
+        matches=[]
+        for index,track in enumerate(tracks):
+            distance=(track['x']-x)**2+(track['y']-y)**2
+            if (index not in used and .6*track['r']<=radius<=1.6*track['r']
+                    and distance<=max(16,min(radius,track['r'])*.8)**2):
+                matches.append((distance,index))
+        if matches:
+            _,index=min(matches)
+            track=tracks[index]
+            if track.get('_verified_at',0)<=captured_at:
+                track.update(x=x,y=y,r=radius,seen=max(track['seen'],captured_at))
+        else:
+            tracks.append(dict(x=x,y=y,r=radius,seen=captured_at,due=now+delay,clicked=False))
+            index=len(tracks)-1
+        used.add(index)
+
+
+
+def current_target(app, target, generation, now, max_age=.09):
     return (app.running and app.generation == generation and not target['clicked']
-            and now-target['seen'] < .09 and any(track is target for track in app.tracks))
+            and now-target['seen'] < max_age and any(track is target for track in app.tracks))
 
 
 def scan(app, base):
@@ -4632,13 +4691,17 @@ def scan(app, base):
                         app.tracks.clear()
                     app.quit.wait(.025)
                     continue
+                captured_at=time.perf_counter()
                 frame=base.np.array(capture.grab(region))[:,:,:3]
                 detections=base.detect(frame)
                 now=time.perf_counter()
                 with app.lock:
                     if generation != app.generation or not app.running:
                         continue
-                    update_tracks(app.tracks,detections,now,app.delay,region['left'],region['top'])
+                    if advanced_mode(app):
+                        update_advanced_tracks(app.tracks,detections,now,app.delay,region['left'],region['top'],captured_at)
+                    else:
+                        update_tracks(app.tracks,detections,now,app.delay,region['left'],region['top'])
                 app.quit.wait(max(.002,.025-(time.perf_counter()-began)))
     except Exception as error:
         app.emit('error',str(error))
@@ -4661,7 +4724,9 @@ def click(app, base):
                 active=app.mouse.active()
                 with app.lock:
                     generation=app.generation
-                    pending=[t for t in app.tracks if not t['clicked'] and now-t['seen']<.09]
+                    advanced=advanced_mode(app)
+                    max_age=.25 if advanced else .09
+                    pending=[t for t in app.tracks if not t['clicked'] and now-t['seen']<max_age]
                     target=min(pending,key=lambda t:t['due'],default=None) if app.running and active else None
                     for other in app.tracks:
                         if not other['clicked'] and other is not target:
@@ -4672,25 +4737,37 @@ def click(app, base):
                 pressed=False
                 with app.lock:
                     now=time.perf_counter()
-                    if target is not None and current_target(app,target,generation,now):
+                    if target is not None and current_target(app,target,generation,now,max_age):
                         aim=area[0] if area is not None else None
-                        if (aim is None or math.hypot(aim[0]-target['x'],aim[1]-target['y'])>max(6,target['r']*.25)
+                        metadata=area[4] if area is not None and len(area)>4 else {}
+                        verified_at=metadata.get('captured_at',now)
+                        if advanced and aim is not None and now-verified_at>.15:
+                            aim=None
+                        if (aim is None or math.hypot(aim[0]-target['x'],aim[1]-target['y'])>max(6,target['r']*(.8 if advanced else .25))
                                 or not app.mouse.active()):
                             base._hover_update(target,False,now,app.delay)
                         else:
+                            if advanced:
+                                target.update(x=aim[0],y=aim[1],r=metadata.get('radius',target['r']),seen=verified_at,_verified_at=verified_at)
                             before=position()
                             distance=math.hypot(before[0]-aim[0],before[1]-aim[1])
-                            if distance>max(6,target['r']*.20):
+                            previous=target.get('_last_aim')
+                            following=(advanced and previous is not None
+                                       and math.hypot(before[0]-previous[0],before[1]-previous[1])<=max(3,target['r']*.10)
+                                       and math.hypot(aim[0]-previous[0],aim[1]-previous[1])<=max(8,target['r']*.25))
+                            if distance>max(6,target['r']*.20) and not following:
                                 base._hover_update(target,False,now,app.delay)
                             # Ignore <=2px recognition jitter while staying in the verified center.
                             if distance>2:
                                 app.mouse.move(*aim)
                             app.last_pointer=aim
+                            if advanced:
+                                target['_last_aim']=aim
                             after=position()
                             centered=math.hypot(after[0]-aim[0],after[1]-aim[1])<=3
                             now=time.perf_counter()
                             ready=base._hover_update(target,centered,now,app.delay)
-                            if (ready and current_target(app,target,generation,now)
+                            if (ready and current_target(app,target,generation,now,.15 if advanced else .09)
                                     and app.mouse.active() and not app.quit.is_set()):
                                 target['_last_hover_ms']=(now-target['_hover_since'])*1000
                                 app.mouse.send(0x0002)
@@ -4736,6 +4813,7 @@ END FILE: tests/fixtures/crystal/README.txt
 FILE: tests/fixtures/dream/README.txt
 ================================================================================
 Small button crops from the user-supplied Great Dream Waker clip. PULL centers approximately (105,105). Times: 2.57, 3.43, 6.0, 6.86, 7.72, 9.44, 10.29, 11.15, 12.01. curse.png is the CURSE! button at 7.72s; v1.3.1 accepts it in the Dream Waker preset at the publisher's request. Only the Dream Waker preset accepts these gray/cyan PULL! buttons.
+moving_0..4.png are small button crops from the November 30 08:30:36 bug report at 6.087, 6.493, 7.711, 8.320, 9.537 seconds; expected center approximately (105,105).
 ================================================================================
 END FILE: tests/fixtures/dream/README.txt
 ================================================================================
@@ -4848,6 +4926,16 @@ class DreamTests(unittest.TestCase):
                     self.assertLessEqual(abs(found[0][0]-105*scale),3)
                     self.assertLessEqual(abs(found[0][1]-105*scale),3)
 
+    def test_moving_buttons_from_consistency_report(self):
+        paths=sorted(FIXTURES.glob('moving_*.png'))
+        self.assertEqual(len(paths),5)
+        for path in paths:
+            with self.subTest(path=path.name):
+                matches=detect_dream(cv2.imread(str(path)))
+                self.assertEqual(len(matches),1)
+                self.assertLessEqual(abs(matches[0][0]-105),3)
+                self.assertLessEqual(abs(matches[0][1]-105),3)
+
     def test_hits_curse_at_center_once(self):
         frame=cv2.imread(str(FIXTURES/'curse.png'))
         for scale in (.6,1.,1.4):
@@ -4902,7 +4990,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import cv2
 import numpy as np
@@ -4998,6 +5086,18 @@ class PresetTests(unittest.TestCase):
             self.assertEqual(menu._original_detect(frame),[])
             self.assertIsNone(base._safe_green_area(Capture(),mouse,target))
             self.assertEqual(calls,['green'])
+
+    def test_local_validation_stays_on_nearest_button(self):
+        base=SimpleNamespace(_safe_green_area=lambda *args:None)
+        menu=SimpleNamespace(_original_detect=lambda frame:[])
+        install(base,menu,lambda:'crystal')
+        frame=np.zeros((211,211,3),np.uint8)
+        class Capture:
+            def grab(self,region):return frame
+        mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
+        with patch('crystal_crasher.detect_crystal',return_value=[(125,105,60,.99),(105,105,60,.8)]):
+            result=base._safe_green_area(Capture(),mouse,dict(x=105,y=105,r=60))
+        self.assertEqual(result[0],(105,105))
 
     @unittest.skipUnless(sys.platform == 'win32', 'Native Windows menu check')
     def test_native_menu_saves_selection_and_stops(self):
@@ -5151,16 +5251,19 @@ class TrackingTests(unittest.TestCase):
         runtime.update_tracks(tracks,[],1.4,.2)
         self.assertEqual(tracks,[])
 
-    def run_clicker(self, mutation=None, lost_validation=False):
+    def run_clicker(self, mutation=None, lost_validation=False, advanced=False, scan_refresh=True, motion=False, old_crop=False, absent=False, jump=False):
         clock=[1.]
-        track=dict(x=100,y=100,r=60,seen=1.,due=1.2,clicked=False)
+        track=dict(x=100,y=100,r=60,seen=1. if scan_refresh else .88,due=1.2,clicked=False)
         cursor=[100,100];moves=[];sent=[];events=[];validation_count=[0]
         app=SimpleNamespace(lock=threading.RLock(),running=True,generation=0,tracks=[track],delay=.2,last_pointer=None)
+        if advanced:
+            app.harpoon_selection=SimpleNamespace(detector=lambda:advanced if isinstance(advanced,str) else 'dream')
         class Quit:
             def is_set(self):return clock[0]>=1.65
             def wait(self,duration):
                 clock[0]+=duration
-                track['seen']=clock[0]  # a continuing scan sees this stationary button
+                if scan_refresh:
+                    track['seen']=clock[0]  # continuing full scan, when enabled
         app.quit=Quit()
         def get_position(pointer):
             point=ctypes.cast(pointer,ctypes.POINTER(runtime.Point)).contents
@@ -5184,7 +5287,11 @@ class TrackingTests(unittest.TestCase):
             self.assertEqual(available,[True])
             if mutation:mutation(app)
             if lost_validation and 1.1<clock[0]<1.15:return None
-            return ((100+validation_count[0]%2,100),None,None,None)
+            if absent:return None
+            x=100+int((clock[0]-1)*100) if motion else 100+validation_count[0]%2
+            if jump and clock[0]>=1.15:x+=35
+            metadata=dict(captured_at=clock[0]-(.2 if old_crop else 0),radius=60,score=.9)
+            return ((x,100),None,None,None,metadata)
         base=SimpleNamespace(CAPTURE=Capture,_safe_green_area=validate,_hover_update=namespace['_hover_update'])
         with patch.object(runtime.time,'perf_counter',side_effect=lambda:clock[0]):
             runtime.click(app,base)
@@ -5206,8 +5313,48 @@ class TrackingTests(unittest.TestCase):
         for mutation in (lambda app:setattr(app,'running',False),
                          lambda app:setattr(app,'generation',app.generation+1),
                          lambda app:app.tracks.clear()):
-            sent,_,_=self.run_clicker(mutation)
+            for advanced in (False,True):
+                sent,_,_=self.run_clicker(mutation,advanced=advanced)
+                self.assertEqual(sent,[])
+
+    def test_fresh_local_check_allows_click_during_slow_full_scan(self):
+        old_sent,_,_=self.run_clicker(scan_refresh=False)
+        self.assertEqual(old_sent,[])  # old freshness gate reproduces track-without-click
+        green_sent,_,_=self.run_clicker(advanced='green',scan_refresh=False)
+        self.assertEqual(green_sent,[])  # Halibut retains its existing freshness rules
+        for preset in ('dream','crystal'):
+            sent,_,_=self.run_clicker(advanced=preset,scan_refresh=False)
+            self.assertEqual([flag for flag,_ in sent],[0x0002,0x0004])
+            self.assertGreaterEqual(sent[0][1],1.2)
+
+    def test_smooth_motion_preserves_full_hover_without_full_scan_updates(self):
+        sent,moves,_=self.run_clicker(advanced=True,scan_refresh=False,motion=True)
+        self.assertEqual([flag for flag,_ in sent],[0x0002,0x0004])
+        self.assertGreaterEqual(sent[0][1],1.2)
+        self.assertLess(sent[0][1],1.215)
+        self.assertTrue(moves)
+
+    def test_large_local_jump_restarts_delay(self):
+        sent,_,_=self.run_clicker(advanced=True,jump=True)
+        self.assertEqual(len(sent),2)
+        self.assertGreaterEqual(sent[0][1],1.35)
+
+    def test_fresh_evidence_is_required_in_advanced_mode(self):
+        for options in (dict(absent=True),dict(old_crop=True)):
+            sent,_,_=self.run_clicker(advanced=True,**options)
             self.assertEqual(sent,[])
+        sent,_,_=self.run_clicker(advanced=True,lost_validation=True)
+        self.assertGreaterEqual(sent[0][1],1.35)
+
+    def test_old_full_frame_cannot_rewind_new_local_position(self):
+        track=dict(x=120,y=100,r=60,seen=1.2,due=1.3,clicked=False,_verified_at=1.2)
+        tracks=[track]
+        runtime.update_advanced_tracks(tracks,[(100,100,60,.9)],1.25,.2,captured_at=1.1)
+        self.assertEqual(len(tracks),1)
+        self.assertEqual((track['x'],track['seen']),(120,1.2))
+        runtime.update_advanced_tracks(tracks,[(140,100,60,.9)],1.3,.2,captured_at=1.29)
+        self.assertEqual(len(tracks),1)
+        self.assertEqual(track['x'],140)
 ================================================================================
 END FILE: tests/test_tracking_runtime.py
 ================================================================================
@@ -5233,7 +5380,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.3.1 — GREAT DREAM WAKER NOW HITS CURSE\n'
+            'Version: 1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

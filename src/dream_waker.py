@@ -12,22 +12,24 @@ CURSE_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(CURSE_BITS), np.uint8)
 
 def curse_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    return ((hsv[:,:,0]>=45)&(hsv[:,:,0]<=95)&(hsv[:,:,1]<155)&(hsv[:,:,2]>170))
+    return cv2.inRange(hsv,(45,0,171),(95,154,255))>0
 
 
 def white_text(frame):
     hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    return (hsv[:,:,1] < 65) & (hsv[:,:,2] > 140)
+    return cv2.inRange(hsv,(0,0,141),(179,64,255))>0
 
 
-def _detect_style(frame, curse=False):
-    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
-    # Gray outlines can be dim; cyan outlines are the highlighted form.
-    rim=(((hsv[:,:,1] < 65) & (hsv[:,:,2] >= 55)) |
-         ((hsv[:,:,0] >= 85) & (hsv[:,:,0] <= 115) &
-          (hsv[:,:,1] >= 65) & (hsv[:,:,2] >= 130))).astype(np.uint8)*255
+def _detect_style(frame, curse=False, hsv=None):
+    if hsv is None:
+        hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
     if curse:
-        rim=((hsv[:,:,0]>=45)&(hsv[:,:,0]<=85)&(hsv[:,:,1]>=90)&(hsv[:,:,2]>=140)).astype(np.uint8)*255
+        rim=cv2.inRange(hsv,(45,90,140),(85,255,255))
+        words_mask=cv2.inRange(hsv,(45,0,171),(95,154,255))
+    else:
+        rim=cv2.bitwise_or(cv2.inRange(hsv,(0,0,55),(179,64,255)),
+                           cv2.inRange(hsv,(85,65,130),(115,255,255)))
+        words_mask=cv2.inRange(hsv,(0,0,141),(179,64,255))
     text_mask=curse_text if curse else white_text
     reference=CURSE_TEXT if curse else TEXT
     text_width=.80 if curse else .72
@@ -41,7 +43,7 @@ def _detect_style(frame, curse=False):
         if cv2.contourArea(contour)/max(1,np.pi*radius**2)>=.84:
             candidates.append((cx,cy,radius))
     # Text-seeded candidates survive a glow ring crossing the button outline.
-    words=cv2.morphologyEx(text_mask(frame).astype(np.uint8)*255,
+    words=cv2.morphologyEx(words_mask,
                            cv2.MORPH_CLOSE,np.ones((3,13),np.uint8))
     for contour in cv2.findContours(words,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]:
         x,y,w,h=cv2.boundingRect(contour)
@@ -91,5 +93,6 @@ def _detect_style(frame, curse=False):
 def detect_dream(frame):
     # Only Dream Waker enables CURSE recognition. Both paths require a matching
     # circular rim, dark fill, and lettering, and share final click validation.
-    return sorted(_detect_style(frame)+_detect_style(frame,curse=True),
+    hsv=cv2.cvtColor(frame,cv2.COLOR_BGR2HSV)
+    return sorted(_detect_style(frame,hsv=hsv)+_detect_style(frame,curse=True,hsv=hsv),
                   key=lambda item:item[3],reverse=True)
