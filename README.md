@@ -4,7 +4,7 @@
 
 Choose **Great Dream Waker** for dark PULL! buttons with white text and gray/cyan rims; green CURSE! decoys are ignored. Halibut and Crystal Crasher remain separate presets. Capture no longer blocks the shared tracking lock, small cursor jitter is ignored, and target changes are checked before clicking. Your configured hover delay still applies in full.
 
-The v1.3.0 Windows build is being prepared; the older download below does not include Dream Waker.
+The v1.3.0 Windows build passed all 24 tests, including native menu, target-race, jitter, and hover-delay checks, plus the packaged-app startup self-test. Recognition was checked against your clip; live Dream Waker gameplay still needs testing.
 
 **v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS**
 
@@ -49,21 +49,21 @@ The former single-file FischPull.pyw has been split into readable Python modules
 - [Update checker](src/release_updates.py)
 - [Windows build workflow](.github/workflows/build-windows.yml)
 
-## [⬇ Download Fisch Pull v1.2.1 for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46366117505/artifacts/15352941230)
+## [⬇ Download Fisch Pull v1.3.0 for Windows (installer only, ~70 MB)](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46373278890/artifacts/15355003565)
 
 **Windows 64-bit · No Python required · Includes desktop shortcut**
 
 1. Click **Download Fisch Pull for Windows** above. Sign into GitHub if prompted.
-2. Right-click **FischPull-Windows.zip** in your Downloads folder → **Extract All**.
-3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.2.1.exe** in the extracted folder.
+2. Right-click **FischPull-Installer.zip** in your Downloads folder → **Extract All**.
+3. Close any old Fisch Pull macro, then open **FischPull-Setup-1.3.0.exe** in the extracted folder.
 4. Launch **Fisch Pull** from the desktop shortcut. Default keys: **F3 start**, **F4 stop**.
 
-For a portable copy, open **FischPull.exe** from the extracted folder instead.
+For a portable copy, download the [combined portable + installer ZIP](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46373278890/artifacts/15355252974), extract it, and open **FischPull.exe** instead.
 
-[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46366117505)
+[View the successful Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46373278890)
 
 The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
-This build passed 17 code checks and a packaged-app dependency/GUI startup self-test;
+This build passed 24 code checks and a packaged-app dependency/GUI startup self-test;
 the existing green-button gameplay was confirmed by the publisher. Crystal Crasher still needs live testing. The artifact expires on **28 February 2027**.
 A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
 The update checker opens the release page; it does not automatically install updates.
