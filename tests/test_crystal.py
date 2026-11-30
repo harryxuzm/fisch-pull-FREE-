@@ -25,6 +25,20 @@ class CrystalTests(unittest.TestCase):
                     resized = cv2.resize(frame,None,fx=scale,fy=scale)
                     self.assertEqual(len(detect_crystal(resized)),1)
 
+    def test_numbered_buttons_from_bug_clip(self):
+        paths=sorted(FIXTURES.glob('counted_*.png'))
+        self.assertEqual(len(paths),4)
+        for path in paths:
+            with self.subTest(path=path.name):
+                frame=cv2.imread(str(path))
+                for scale in (.6,1.,1.4):
+                    results=detect_crystal(cv2.resize(frame,None,fx=scale,fy=scale))
+                    self.assertEqual(len(results),1)
+                    x,y,_,_=results[0]
+                    self.assertLessEqual(abs(x-105*scale),3)
+                    self.assertLessEqual(abs(y-105*scale),3)
+        self.assertEqual(detect_crystal(cv2.imread(str(FIXTURES/'red_failure.png'))),[])
+
     def test_rejects_gray_green_and_unlabelled_gold(self):
         frame = cv2.imread(str(FIXTURES/'pull_0.png'))
         gray = cv2.cvtColor(cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY),cv2.COLOR_GRAY2BGR)

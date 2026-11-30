@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS
+
+- Crystal Crasher now recognizes the shifted PULL! text on numbered PULL! (2) buttons shown in the bug-report clip, in addition to the original layout.
+- Status messages use the currently selected harpoon and button color instead of always saying green PULL. A description below the menu and the live preview colors/labels update with each selection.
+- Preset switching still stops the session and clears pending targets; each preset uses its own detector and fresh click validation.
+- Added recorded numbered-button and red-failure crops plus live preset-status regression tests.
+- Recognition verified against both supplied clips; live input still needs user testing.
+
 ## v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
 
 - Added a compact Harpoon gun dropdown above Start/Stop with Halibut Harpoon Gun and Crystal Crasher.

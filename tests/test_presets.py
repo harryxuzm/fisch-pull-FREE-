@@ -10,11 +10,45 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from harpoon_presets import PRESETS, PresetSelection, change_preset, add_preset_menu
+from harpoon_presets import PRESETS, PresetSelection, change_preset, add_preset_menu, PresetStatus, format_status, PresetPreview
 from crystal_crasher import install
 
 
 class PresetTests(unittest.TestCase):
+    def test_status_changes_with_live_preset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection=PresetSelection(Path(folder)/'preset.json')
+            variable=SimpleNamespace(set=Mock())
+            status=PresetStatus(variable,selection)
+            status.set('Scanning for green PULL.')
+            self.assertIn('Halibut Harpoon Gun',variable.set.call_args.args[0])
+            selection.select('crystal_crasher')
+            status.set('Scanning for green PULL.')
+            text=variable.set.call_args.args[0]
+            self.assertIn('Crystal Crasher',text)
+            self.assertIn('gold/orange PULL!',text)
+            self.assertNotIn('green',text)
+            status.set('Paused: return to Roblox.')
+            variable.set.assert_called_with('Paused: return to Roblox.')
+            selection.select('halibut')
+            status.set('Tracking green PULL.')
+            self.assertIn('Halibut Harpoon Gun',variable.set.call_args.args[0])
+
+    def test_preview_follows_preset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection=PresetSelection(Path(folder)/'preset.json')
+            canvas=SimpleNamespace(create_oval=Mock(),create_text=Mock())
+            preview=PresetPreview(canvas,selection)
+            preview.create_oval(0,0,20,20,fill='#37b982')
+            self.assertEqual(canvas.create_oval.call_args.kwargs['fill'],'#37b982')
+            selection.select('crystal_crasher')
+            preview.create_oval(0,0,20,20,fill='#37b982')
+            self.assertEqual(canvas.create_oval.call_args.kwargs['fill'],'#ffbc63')
+            preview.create_text(10,10,text='PULL')
+            self.assertEqual(canvas.create_text.call_args.kwargs['text'],'PULL!')
+            preview.create_text(10,10,text='Waiting for PULL')
+            self.assertIn('gold/orange',canvas.create_text.call_args.kwargs['text'])
+
     def test_saved_choice_and_invalid_fallback(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'preset.json'
@@ -85,5 +119,9 @@ class PresetTests(unittest.TestCase):
                 root.update()
                 app.stop.assert_called_once()
                 self.assertEqual(PresetSelection(selection.path).current().key,'crystal_crasher')
+                self.assertIn('PULL! (2)', app.harpoon_description.get())
+                app.status.set('Scanning for green PULL.')
+                self.assertIn('Crystal Crasher', app.status.get())
+                self.assertNotIn('green', app.status.get())
             finally:
                 root.destroy()

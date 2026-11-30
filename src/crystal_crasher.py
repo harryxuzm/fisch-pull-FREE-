@@ -6,6 +6,9 @@ import numpy as np
 TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+Hg4cA8AcA/8eDhwDwBwD/x4OHAPAHAOHng4cA8AcA4eeDhwDwBwDh54OHAPAHAOHHg4cA8AcA/8eDhwDwBwD/h4OHAPAHAP8Hg4cA8AcA4AeDhwDwAADgB4eHAPAAAOADxwcA8AcA4AP/B/z/zwDgAf4H/P/HAOAAfAf8/8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28, 64)
 
+COUNTED_TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/A4GDADADAH/DgYMAMAMAf8OBgwAwAwBx44GDADADAGDjgYMAMAMAYOOBhwAwAwBg44OHADADAGDjg4MAMAMAccODhwAwAwB/g4OHADADAH8Dg4cAMAAAYAODhwAwAABgA8OHADAAAGAB/wP8P8MAYAH/A/x/w4BgAH4D/D/DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+COUNTED_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(COUNTED_TEXT_BITS), np.uint8)).reshape(28, 64)
+
 
 def gold_mask(frame):
     return cv2.inRange(cv2.cvtColor(frame, cv2.COLOR_BGR2HSV),
@@ -34,19 +37,22 @@ def detect_crystal(frame):
         if np.mean(np.any(rim, axis=0)) < .85:
             continue
         best = 0.
-        for scale in (.90, .95, 1., 1.05):
-            rr = radius * scale
-            left, right = round(cx-rr*.73), round(cx+rr*.73)
-            top, bottom = round(cy-rr*.30), round(cy+rr*.30)
-            if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
-                continue
-            sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
-            padded = np.pad(sample, 1)
-            for dy in range(3):
-                for dx in range(3):
-                    ink = padded[dy:dy+28, dx:dx+64]
-                    score = 2*np.count_nonzero(ink & (TEXT > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
-                    best = max(best, float(score))
+        # Counter buttons place a smaller PULL! line above the circular center.
+        for reference, width, height, offset in ((TEXT,.73,.30,0), (COUNTED_TEXT,.65,.24,-.20)):
+            for scale in (.90, .95, 1., 1.05):
+                rr = radius * scale
+                tx, ty = cx, cy + rr*offset
+                left, right = round(tx-rr*width), round(tx+rr*width)
+                top, bottom = round(ty-rr*height), round(ty+rr*height)
+                if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
+                    continue
+                sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
+                padded = np.pad(sample, 1)
+                for dy in range(3):
+                    for dx in range(3):
+                        ink = padded[dy:dy+28, dx:dx+64]
+                        score = 2*np.count_nonzero(ink & (reference > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(reference))
+                        best = max(best, float(score))
         if best >= .72:
             results.append((round(cx), round(cy), radius, best))
     unique = []

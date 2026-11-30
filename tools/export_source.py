@@ -16,7 +16,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE\n'
+            'Version: 1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

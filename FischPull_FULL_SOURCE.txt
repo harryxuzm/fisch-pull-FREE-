@@ -1,5 +1,5 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Version: 1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
+Version: 1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
@@ -98,6 +98,14 @@ FILE: CHANGELOG.md
 ================================================================================
 # Changelog
 
+## v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS
+
+- Crystal Crasher now recognizes the shifted PULL! text on numbered PULL! (2) buttons shown in the bug-report clip, in addition to the original layout.
+- Status messages use the currently selected harpoon and button color instead of always saying green PULL. A description below the menu and the live preview colors/labels update with each selection.
+- Preset switching still stops the session and clears pending targets; each preset uses its own detector and fresh click validation.
+- Added recorded numbered-button and red-failure crops plus live preset-status regression tests.
+- Recognition verified against both supplied clips; live input still needs user testing.
+
 ## v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
 
 - Added a compact Harpoon gun dropdown above Start/Stop with Halibut Harpoon Gun and Crystal Crasher.
@@ -172,7 +180,13 @@ END FILE: LICENSE
 ================================================================================
 FILE: README.md
 ================================================================================
-# Fisch Pull 1.2.0
+# Fisch Pull 1.2.1
+
+**v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS**
+
+The status and menu description now follow your selected gun. Crystal Crasher supports both regular gold PULL! and numbered PULL! (2) buttons from the bug-report clip, while rejecting red failure buttons. Select the gun you have equipped; switching stops pending clicks until you start again.
+
+The v1.2.1 build is being prepared. The v1.2.0 download below does not include this fix.
 
 **v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE**
 
@@ -262,7 +276,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.2.0 and a Check for updates button. It makes no startup
+The app displays version 1.2.1 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
@@ -492,7 +506,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.2.0"
+#define AppVersion "1.2.1"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -576,7 +590,7 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 ================================================================================
 END FILE: src/app_version.py
 ================================================================================
@@ -591,6 +605,9 @@ import numpy as np
 
 TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+Hg4cA8AcA/8eDhwDwBwD/x4OHAPAHAOHng4cA8AcA4eeDhwDwBwDh54OHAPAHAOHHg4cA8AcA/8eDhwDwBwD/h4OHAPAHAP8Hg4cA8AcA4AeDhwDwAADgB4eHAPAAAOADxwcA8AcA4AP/B/z/zwDgAf4H/P/HAOAAfAf8/8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28, 64)
+
+COUNTED_TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/A4GDADADAH/DgYMAMAMAf8OBgwAwAwBx44GDADADAGDjgYMAMAMAYOOBhwAwAwBg44OHADADAGDjg4MAMAMAccODhwAwAwB/g4OHADADAH8Dg4cAMAAAYAODhwAwAABgA8OHADAAAGAB/wP8P8MAYAH/A/x/w4BgAH4D/D/DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+COUNTED_TEXT = np.unpackbits(np.frombuffer(base64.b64decode(COUNTED_TEXT_BITS), np.uint8)).reshape(28, 64)
 
 
 def gold_mask(frame):
@@ -620,19 +637,22 @@ def detect_crystal(frame):
         if np.mean(np.any(rim, axis=0)) < .85:
             continue
         best = 0.
-        for scale in (.90, .95, 1., 1.05):
-            rr = radius * scale
-            left, right = round(cx-rr*.73), round(cx+rr*.73)
-            top, bottom = round(cy-rr*.30), round(cy+rr*.30)
-            if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
-                continue
-            sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
-            padded = np.pad(sample, 1)
-            for dy in range(3):
-                for dx in range(3):
-                    ink = padded[dy:dy+28, dx:dx+64]
-                    score = 2*np.count_nonzero(ink & (TEXT > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
-                    best = max(best, float(score))
+        # Counter buttons place a smaller PULL! line above the circular center.
+        for reference, width, height, offset in ((TEXT,.73,.30,0), (COUNTED_TEXT,.65,.24,-.20)):
+            for scale in (.90, .95, 1., 1.05):
+                rr = radius * scale
+                tx, ty = cx, cy + rr*offset
+                left, right = round(tx-rr*width), round(tx+rr*width)
+                top, bottom = round(ty-rr*height), round(ty+rr*height)
+                if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
+                    continue
+                sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
+                padded = np.pad(sample, 1)
+                for dy in range(3):
+                    for dx in range(3):
+                        ink = padded[dy:dy+28, dx:dx+64]
+                        score = 2*np.count_nonzero(ink & (reference > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(reference))
+                        best = max(best, float(score))
         if best >= .72:
             results.append((round(cx), round(cy), radius, best))
     unique = []
@@ -4030,11 +4050,14 @@ class HarpoonPreset:
     key: str
     label: str
     detector: str
+    button_label: str
+    description: str
+    accent: str
 
 
 PRESETS = (
-    HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green'),
-    HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal'),
+    HarpoonPreset('halibut', 'Halibut Harpoon Gun', 'green', 'green PULL', 'Green PULL buttons', '#37b982'),
+    HarpoonPreset('crystal_crasher', 'Crystal Crasher', 'crystal', 'gold/orange PULL!', 'Gold/orange PULL! and PULL! (2) buttons', '#ffbc63'),
 )
 BY_KEY = {preset.key: preset for preset in PRESETS}
 
@@ -4070,19 +4093,76 @@ class PresetSelection:
             self._key = key
 
 
+def format_status(text, preset):
+    """Translate legacy engine messages without changing timing or click logic."""
+    if 'green PULL' in text:
+        return preset.label + ': ' + text.replace('green PULL', preset.button_label)
+    return text
+
+
+class PresetStatus:
+    """Keep the existing Tk variable, formatting each update using the live preset."""
+    def __init__(self, variable, selection):
+        self.variable = variable
+        self.selection = selection
+
+    def set(self, text):
+        self.variable.set(format_status(text, self.selection.current()))
+
+    def __getattr__(self, name):
+        return getattr(self.variable, name)
+
+    def __str__(self):
+        return str(self.variable)
+
+
+class PresetPreview:
+    """Render the live target preview with the selected harpoon's appearance."""
+    def __init__(self, canvas, selection):
+        self.canvas = canvas
+        self.selection = selection
+
+    def create_oval(self, *args, **options):
+        preset = self.selection.current()
+        options['outline'] = preset.accent
+        if options.get('fill') != '#234950':
+            options['fill'] = preset.accent
+        return self.canvas.create_oval(*args, **options)
+
+    def create_text(self, *args, **options):
+        preset = self.selection.current()
+        if options.get('text') == 'PULL' and preset.detector == 'crystal':
+            options['text'] = 'PULL!'
+        elif options.get('text') in ('Waiting for PULL', 'Waiting for green PULL'):
+            options['text'] = 'Waiting for ' + preset.button_label
+        return self.canvas.create_text(*args, **options)
+
+    def __getattr__(self, name):
+        return getattr(self.canvas, name)
+
+
 def change_preset(app, selection, key):
     # Invalidate old targets and pending clicks; switching never starts a session.
     app.stop()
     selection.select(key)
     app.status.set(selection.current().label + ' selected. Stopped.')
+    if hasattr(app, 'harpoon_description'):
+        app.harpoon_description.set(selection.current().description)
 
 
 def add_preset_menu(app, selection):
-    from tkinter import ttk, messagebox
+    from tkinter import ttk, messagebox, StringVar
+    app.harpoon_selection = selection
+    if not isinstance(app.status, PresetStatus):
+        app.status = PresetStatus(app.status, selection)
+    if hasattr(app, '_mini') and not isinstance(app._mini, PresetPreview):
+        app._mini = PresetPreview(app._mini, selection)
     actions = app.start.master
     box = actions.master
     row = ttk.Frame(box)
     row.pack(fill='x', pady=(5, 3), before=actions)
+    app.harpoon_description = StringVar(app.root, value=selection.current().description)
+    ttk.Label(box, textvariable=app.harpoon_description, wraplength=325).pack(fill='x', before=actions)
     ttk.Label(row, text='Harpoon gun').pack(side='left', padx=(0, 8))
     combo = ttk.Combobox(row, state='readonly',
                          values=[preset.label for preset in PRESETS])
@@ -4350,6 +4430,7 @@ END FILE: src/source_integrity.py
 FILE: tests/fixtures/crystal/README.txt
 ================================================================================
 Small PULL! button crops from the user-supplied Crystal Crasher clip, sampled at 5.26s, 5.84s, 6.42s, 7.01s, 7.59s, 8.18s, 8.76s, 9.34s, 9.93s. No full-screen recording is distributed. Expected center: approximately (105,105). Includes normal gold and glowing orange states.
+counted_0..3.png: numbered PULL! (2) layout from the November 30 bug-report clip at 5.95, 7.66, 8.51, and 9.36 seconds. red_failure.png is a red failed button from 6.80 seconds and must be rejected.
 ================================================================================
 END FILE: tests/fixtures/crystal/README.txt
 ================================================================================
@@ -4383,6 +4464,20 @@ class CrystalTests(unittest.TestCase):
                 for scale in (.6, 1.4):
                     resized = cv2.resize(frame,None,fx=scale,fy=scale)
                     self.assertEqual(len(detect_crystal(resized)),1)
+
+    def test_numbered_buttons_from_bug_clip(self):
+        paths=sorted(FIXTURES.glob('counted_*.png'))
+        self.assertEqual(len(paths),4)
+        for path in paths:
+            with self.subTest(path=path.name):
+                frame=cv2.imread(str(path))
+                for scale in (.6,1.,1.4):
+                    results=detect_crystal(cv2.resize(frame,None,fx=scale,fy=scale))
+                    self.assertEqual(len(results),1)
+                    x,y,_,_=results[0]
+                    self.assertLessEqual(abs(x-105*scale),3)
+                    self.assertLessEqual(abs(y-105*scale),3)
+        self.assertEqual(detect_crystal(cv2.imread(str(FIXTURES/'red_failure.png'))),[])
 
     def test_rejects_gray_green_and_unlabelled_gold(self):
         frame = cv2.imread(str(FIXTURES/'pull_0.png'))
@@ -4432,11 +4527,45 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from harpoon_presets import PRESETS, PresetSelection, change_preset, add_preset_menu
+from harpoon_presets import PRESETS, PresetSelection, change_preset, add_preset_menu, PresetStatus, format_status, PresetPreview
 from crystal_crasher import install
 
 
 class PresetTests(unittest.TestCase):
+    def test_status_changes_with_live_preset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection=PresetSelection(Path(folder)/'preset.json')
+            variable=SimpleNamespace(set=Mock())
+            status=PresetStatus(variable,selection)
+            status.set('Scanning for green PULL.')
+            self.assertIn('Halibut Harpoon Gun',variable.set.call_args.args[0])
+            selection.select('crystal_crasher')
+            status.set('Scanning for green PULL.')
+            text=variable.set.call_args.args[0]
+            self.assertIn('Crystal Crasher',text)
+            self.assertIn('gold/orange PULL!',text)
+            self.assertNotIn('green',text)
+            status.set('Paused: return to Roblox.')
+            variable.set.assert_called_with('Paused: return to Roblox.')
+            selection.select('halibut')
+            status.set('Tracking green PULL.')
+            self.assertIn('Halibut Harpoon Gun',variable.set.call_args.args[0])
+
+    def test_preview_follows_preset(self):
+        with tempfile.TemporaryDirectory() as folder:
+            selection=PresetSelection(Path(folder)/'preset.json')
+            canvas=SimpleNamespace(create_oval=Mock(),create_text=Mock())
+            preview=PresetPreview(canvas,selection)
+            preview.create_oval(0,0,20,20,fill='#37b982')
+            self.assertEqual(canvas.create_oval.call_args.kwargs['fill'],'#37b982')
+            selection.select('crystal_crasher')
+            preview.create_oval(0,0,20,20,fill='#37b982')
+            self.assertEqual(canvas.create_oval.call_args.kwargs['fill'],'#ffbc63')
+            preview.create_text(10,10,text='PULL')
+            self.assertEqual(canvas.create_text.call_args.kwargs['text'],'PULL!')
+            preview.create_text(10,10,text='Waiting for PULL')
+            self.assertIn('gold/orange',canvas.create_text.call_args.kwargs['text'])
+
     def test_saved_choice_and_invalid_fallback(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)/'preset.json'
@@ -4507,6 +4636,10 @@ class PresetTests(unittest.TestCase):
                 root.update()
                 app.stop.assert_called_once()
                 self.assertEqual(PresetSelection(selection.path).current().key,'crystal_crasher')
+                self.assertIn('PULL! (2)', app.harpoon_description.get())
+                app.status.set('Scanning for green PULL.')
+                self.assertIn('Crystal Crasher', app.status.get())
+                self.assertNotIn('green', app.status.get())
             finally:
                 root.destroy()
 ================================================================================
@@ -4621,7 +4754,7 @@ def main():
             files.append((name,path.read_text(encoding='utf-8')))
     divider='='*80
     header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
-            'Version: 1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE\n'
+            'Version: 1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS\n'
             'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
             'License: MIT (full text included below)\n\n'
             'This is a reading copy, not a runnable Python script.\n'

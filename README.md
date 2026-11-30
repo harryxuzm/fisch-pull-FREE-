@@ -1,4 +1,10 @@
-# Fisch Pull 1.2.0
+# Fisch Pull 1.2.1
+
+**v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS**
+
+The status and menu description now follow your selected gun. Crystal Crasher supports both regular gold PULL! and numbered PULL! (2) buttons from the bug-report clip, while rejecting red failure buttons. Select the gun you have equipped; switching stops pending clicks until you start again.
+
+The v1.2.1 build is being prepared. The v1.2.0 download below does not include this fix.
 
 **v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE**
 
@@ -88,7 +94,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.2.0 and a Check for updates button. It makes no startup
+The app displays version 1.2.1 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

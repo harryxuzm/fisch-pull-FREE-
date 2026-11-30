@@ -1,1 +1,2 @@
 Small PULL! button crops from the user-supplied Crystal Crasher clip, sampled at 5.26s, 5.84s, 6.42s, 7.01s, 7.59s, 8.18s, 8.76s, 9.34s, 9.93s. No full-screen recording is distributed. Expected center: approximately (105,105). Includes normal gold and glowing orange states.
+counted_0..3.png: numbered PULL! (2) layout from the November 30 bug-report clip at 5.95, 7.66, 8.51, and 9.36 seconds. red_failure.png is a red failed button from 6.80 seconds and must be rejected.
