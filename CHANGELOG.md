@@ -1,5 +1,7 @@
 # Changelog
 
+Historical entries describe behavior at the time of each release. Current downloads and behavior are documented in [README.md](README.md).
+
 ## v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
 
 - The missed-click recording contains dim green CURSE outlines below the previous brightness threshold. Dream Waker now accepts dim and bright green rims while retaining CURSE lettering, circular-rim, and dark-fill checks.
