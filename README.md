@@ -1,4 +1,10 @@
-# Fisch Pull 1.0.0
+# Fisch Pull 1.1.0
+
+**v1.1.0 — ADDED CRYSTAL CRASHER**
+
+Recognizes the gold PULL! buttons and orange glow shown in the supplied Crystal Crasher clip. Uses the same hover delay and hotkeys as green PULL buttons. Requires a circular gold rim and matching lettering, with a fresh check before each click. See [CHANGELOG.md](CHANGELOG.md) for validation and limits.
+
+The v1.1.0 Windows build is being prepared. The older v1.0.0 artifact below does not include Crystal Crasher support.
 
 ## Full open source
 
@@ -25,7 +31,7 @@ The former single-file FischPull.pyw has been split into readable Python modules
 - [Update checker](src/release_updates.py)
 - [Windows build workflow](.github/workflows/build-windows.yml)
 
-## [⬇ Download Fisch Pull for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
+## [⬇ Download Fisch Pull v1.0.0 for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
 
 **Windows 64-bit · No Python required · Includes desktop shortcut**
 
@@ -40,7 +46,7 @@ For a portable copy, open **FischPull.exe** from the extracted folder instead.
 
 The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
 This build passed seven code checks and a packaged-app dependency/GUI startup self-test;
-gameplay still needs testing on your PC. The artifact expires on **27 February 2027**.
+v1.0.0 gameplay was confirmed by the publisher. Crystal Crasher still needs live testing. The artifact expires on **27 February 2027**.
 A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
 The update checker opens the release page; it does not automatically install updates.
 
@@ -76,7 +82,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.0.0 and a Check for updates button. It makes no startup
+The app displays version 1.1.0 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:

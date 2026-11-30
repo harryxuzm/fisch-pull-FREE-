@@ -14,6 +14,7 @@ def add_release_controls(app):
     footer = ttk.Frame(box)
     footer.pack(fill='x', pady=(5,0))
     ttk.Label(footer, text='Fisch Pull '+VERSION).pack(side='left')
+    ttk.Label(box, text='ADDED CRYSTAL CRASHER').pack(anchor='w')
     results = queue.Queue(maxsize=1)
     button = ttk.Button(footer, text='Check for updates')
     button.pack(side='right')

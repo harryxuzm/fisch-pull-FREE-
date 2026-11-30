@@ -1,0 +1,1 @@
+Small PULL! button crops from the user-supplied Crystal Crasher clip, sampled at 5.26s, 5.84s, 6.42s, 7.01s, 7.59s, 8.18s, 8.76s, 9.34s, 9.93s. No full-screen recording is distributed. Expected center: approximately (105,105). Includes normal gold and glowing orange states.

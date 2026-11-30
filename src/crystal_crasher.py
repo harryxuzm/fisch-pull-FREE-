@@ -1,0 +1,89 @@
+"""Crystal Crasher gold PULL! recognition, sampled from the supplied clip."""
+import base64
+import cv2
+import numpy as np
+
+TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+Hg4cA8AcA/8eDhwDwBwD/x4OHAPAHAOHng4cA8AcA4eeDhwDwBwDh54OHAPAHAOHHg4cA8AcA/8eDhwDwBwD/h4OHAPAHAP8Hg4cA8AcA4AeDhwDwAADgB4eHAPAAAOADxwcA8AcA4AP/B/z/zwDgAf4H/P/HAOAAfAf8/8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28, 64)
+
+
+def gold_mask(frame):
+    return cv2.inRange(cv2.cvtColor(frame, cv2.COLOR_BGR2HSV),
+                       np.array([10, 55, 200], np.uint8),
+                       np.array([40, 255, 255], np.uint8))
+
+
+def detect_crystal(frame):
+    mask = gold_mask(frame)
+    contours = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0]
+    results = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if min(w, h) < 26 or max(w, h) > 400 or not .85 < w / h < 1.18:
+            continue
+        (cx, cy), radius = cv2.minEnclosingCircle(contour)
+        if cv2.contourArea(contour) / max(1, np.pi * radius**2) < .84:
+            continue
+        # A nearly complete bright gold rim is required, not an arbitrary blob.
+        angles = np.linspace(0, 2*np.pi, 96, endpoint=False)
+        rim = []
+        for fraction in (.90, .94, .98, 1.04, 1.08):
+            xx = np.clip(np.rint(cx+radius*fraction*np.cos(angles)).astype(int), 0, frame.shape[1]-1)
+            yy = np.clip(np.rint(cy+radius*fraction*np.sin(angles)).astype(int), 0, frame.shape[0]-1)
+            rim.append(mask[yy, xx] > 0)
+        if np.mean(np.any(rim, axis=0)) < .85:
+            continue
+        best = 0.
+        for scale in (.90, .95, 1., 1.05):
+            rr = radius * scale
+            left, right = round(cx-rr*.73), round(cx+rr*.73)
+            top, bottom = round(cy-rr*.30), round(cy+rr*.30)
+            if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
+                continue
+            sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
+            padded = np.pad(sample, 1)
+            for dy in range(3):
+                for dx in range(3):
+                    ink = padded[dy:dy+28, dx:dx+64]
+                    score = 2*np.count_nonzero(ink & (TEXT > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
+                    best = max(best, float(score))
+        if best >= .72:
+            results.append((round(cx), round(cy), radius, best))
+    unique = []
+    for item in sorted(results, key=lambda item:item[3], reverse=True):
+        if not any((item[0]-old[0])**2+(item[1]-old[1])**2 < (.5*min(item[2],old[2]))**2 for old in unique):
+            unique.append(item)
+    return unique
+
+
+def install(base, menu):
+    """Extend both tracking and final pre-click validation; preserve green detection."""
+    if getattr(base, '_crystal_installed', False):
+        return
+    base._crystal_installed = True
+    original_detect = menu._original_detect
+    original_safe = base._safe_green_area
+
+    def detect_all(frame):
+        return sorted(original_detect(frame) + detect_crystal(frame),
+                      key=lambda item:item[3], reverse=True)
+
+    def safe_area(capture, mouse, target):
+        # Validate only a small fresh crop around the tracked button before clicking.
+        vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
+        half = max(20, round(target['r']*1.4))
+        left, top = max(vx,target['x']-half), max(vy,target['y']-half)
+        right, bottom = min(vx+vw,target['x']+half+1), min(vy+vh,target['y']+half+1)
+        if right <= left or bottom <= top:
+            return None
+        frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
+        for x,y,radius,score in detect_crystal(frame):
+            if ((left+x-target['x'])**2+(top+y-target['y'])**2 <= max(15,target['r']*.55)**2
+                    and target['r']*.65 <= radius <= target['r']*1.5):
+                allowed = np.zeros(frame.shape[:2], np.float32)
+                cv2.circle(allowed, (x,y), 3, 5, -1)
+                return (left+x,top+y), allowed, left, top
+        return original_safe(capture, mouse, target)
+
+    menu._original_detect = detect_all
+    base._safe_green_area = safe_area

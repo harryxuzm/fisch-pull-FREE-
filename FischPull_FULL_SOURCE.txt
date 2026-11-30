@@ -1,17 +1,16 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Source revision: 872bbd07f2675d0f5d8d12f4cf26369912911914
+Version: 1.1.0 — ADDED CRYSTAL CRASHER
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
-Open this file in Notepad or VS Code to read or share the complete source.
-This is a reading copy, not a runnable Python script: it includes multiple Python
-modules, build scripts, configuration, tests, and documentation.
-To run or build the app, use the original repository file layout.
-Each original file begins with a FILE marker and ends with an END FILE marker.
+This is a reading copy, not a runnable Python script.
+Use the original repository layout to run or build the app.
+PNG regression fixtures are available separately in tests/fixtures/crystal.
 
-Included files (23):
+Included text files:
 .github/workflows/build-windows.yml
 .gitignore
+CHANGELOG.md
 FischPull.spec
 LICENSE
 README.md
@@ -23,6 +22,7 @@ requirements-build.txt
 requirements.txt
 src/app_paths.py
 src/app_version.py
+src/crystal_crasher.py
 src/fisch_auto.py
 src/fisch_menu.py
 src/fisch_recovery.py
@@ -32,7 +32,10 @@ src/release_config.json
 src/release_ui.py
 src/release_updates.py
 src/source_integrity.py
+tests/fixtures/crystal/README.txt
+tests/test_crystal.py
 tests/test_release.py
+tools/export_source.py
 
 ================================================================================
 FILE: .github/workflows/build-windows.yml
@@ -89,6 +92,28 @@ END FILE: .gitignore
 ================================================================================
 
 ================================================================================
+FILE: CHANGELOG.md
+================================================================================
+# Changelog
+
+## v1.1.0 — ADDED CRYSTAL CRASHER
+
+- Recognizes Crystal Crasher's gold PULL! buttons and their orange glow state using the supplied gameplay clip.
+- Checks both the circular gold rim and PULL! lettering, then verifies a fresh match before clicking at its center.
+- Uses the existing hover delay, moving-button tracking, hotkeys, and retry behavior.
+- Keeps the original green PULL detector unchanged.
+- Adds button-crop regression tests, including scaled buttons, gray decoys, blank circles, and unrelated gold text.
+
+Validation: ten tests pass; replayed all 349 frames of the supplied clip with no detections before the minigame or after its finish. Recorded video validates recognition, not live Roblox input or every possible game background. Live Crystal Crasher play still needs user testing.
+
+## v1.0.0
+
+Initial Windows installer and portable release with green PULL detection and manual update checking.
+================================================================================
+END FILE: CHANGELOG.md
+================================================================================
+
+================================================================================
 FILE: FischPull.spec
 ================================================================================
 from pathlib import Path
@@ -136,9 +161,17 @@ END FILE: LICENSE
 ================================================================================
 FILE: README.md
 ================================================================================
-# Fisch Pull 1.0.0
+# Fisch Pull 1.1.0
+
+**v1.1.0 — ADDED CRYSTAL CRASHER**
+
+Recognizes the gold PULL! buttons and orange glow shown in the supplied Crystal Crasher clip. Uses the same hover delay and hotkeys as green PULL buttons. Requires a circular gold rim and matching lettering, with a fresh check before each click. See [CHANGELOG.md](CHANGELOG.md) for validation and limits.
+
+The v1.1.0 Windows build is being prepared. The older v1.0.0 artifact below does not include Crystal Crasher support.
 
 ## Full open source
+
+**[Read all source code in one file](FischPull_FULL_SOURCE.txt)** — open in Notepad or VS Code. This reading copy includes the app, tests, and build scripts; use the repository layout to run or build it.
 
 Fisch Pull's application source is available under the [MIT License](LICENSE).
 You may inspect, use, modify, fork, and redistribute it, including commercially,
@@ -161,7 +194,7 @@ The former single-file FischPull.pyw has been split into readable Python modules
 - [Update checker](src/release_updates.py)
 - [Windows build workflow](.github/workflows/build-windows.yml)
 
-## [⬇ Download Fisch Pull for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
+## [⬇ Download Fisch Pull v1.0.0 for Windows](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46235025036/artifacts/15300135144)
 
 **Windows 64-bit · No Python required · Includes desktop shortcut**
 
@@ -176,7 +209,7 @@ For a portable copy, open **FischPull.exe** from the extracted folder instead.
 
 The repository and source code are public. GitHub requires sign-in to download Actions artifacts.
 This build passed seven code checks and a packaged-app dependency/GUI startup self-test;
-gameplay still needs testing on your PC. The artifact expires on **27 February 2027**.
+v1.0.0 gameplay was confirmed by the publisher. Crystal Crasher still needs live testing. The artifact expires on **27 February 2027**.
 A direct installer download without GitHub sign-in and the app's update checker need a published public GitHub Release.
 The update checker opens the release page; it does not automatically install updates.
 
@@ -212,7 +245,7 @@ The workflow only produces artifacts. It does not publish a release.
 
 ## Update discovery
 
-The app displays version 1.0.0 and a Check for updates button. It makes no startup
+The app displays version 1.1.0 and a Check for updates button. It makes no startup
 network requests. Checking stops the macro before performing a read-only release check.
 
 Before a public build, set src/release_config.json to:
@@ -442,7 +475,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -526,9 +559,105 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 ================================================================================
 END FILE: src/app_version.py
+================================================================================
+
+================================================================================
+FILE: src/crystal_crasher.py
+================================================================================
+"""Crystal Crasher gold PULL! recognition, sampled from the supplied clip."""
+import base64
+import cv2
+import numpy as np
+
+TEXT_BITS = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+Hg4cA8AcA/8eDhwDwBwD/x4OHAPAHAOHng4cA8AcA4eeDhwDwBwDh54OHAPAHAOHHg4cA8AcA/8eDhwDwBwD/h4OHAPAHAP8Hg4cA8AcA4AeDhwDwAADgB4eHAPAAAOADxwcA8AcA4AP/B/z/zwDgAf4H/P/HAOAAfAf8/8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+TEXT = np.unpackbits(np.frombuffer(base64.b64decode(TEXT_BITS), np.uint8)).reshape(28, 64)
+
+
+def gold_mask(frame):
+    return cv2.inRange(cv2.cvtColor(frame, cv2.COLOR_BGR2HSV),
+                       np.array([10, 55, 200], np.uint8),
+                       np.array([40, 255, 255], np.uint8))
+
+
+def detect_crystal(frame):
+    mask = gold_mask(frame)
+    contours = cv2.findContours(mask, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0]
+    results = []
+    for contour in contours:
+        x, y, w, h = cv2.boundingRect(contour)
+        if min(w, h) < 26 or max(w, h) > 400 or not .85 < w / h < 1.18:
+            continue
+        (cx, cy), radius = cv2.minEnclosingCircle(contour)
+        if cv2.contourArea(contour) / max(1, np.pi * radius**2) < .84:
+            continue
+        # A nearly complete bright gold rim is required, not an arbitrary blob.
+        angles = np.linspace(0, 2*np.pi, 96, endpoint=False)
+        rim = []
+        for fraction in (.90, .94, .98, 1.04, 1.08):
+            xx = np.clip(np.rint(cx+radius*fraction*np.cos(angles)).astype(int), 0, frame.shape[1]-1)
+            yy = np.clip(np.rint(cy+radius*fraction*np.sin(angles)).astype(int), 0, frame.shape[0]-1)
+            rim.append(mask[yy, xx] > 0)
+        if np.mean(np.any(rim, axis=0)) < .85:
+            continue
+        best = 0.
+        for scale in (.90, .95, 1., 1.05):
+            rr = radius * scale
+            left, right = round(cx-rr*.73), round(cx+rr*.73)
+            top, bottom = round(cy-rr*.30), round(cy+rr*.30)
+            if left < 0 or top < 0 or right > frame.shape[1] or bottom > frame.shape[0]:
+                continue
+            sample = gold_mask(cv2.resize(frame[top:bottom, left:right], (64,28))) > 0
+            padded = np.pad(sample, 1)
+            for dy in range(3):
+                for dx in range(3):
+                    ink = padded[dy:dy+28, dx:dx+64]
+                    score = 2*np.count_nonzero(ink & (TEXT > 0))/max(1,np.count_nonzero(ink)+np.count_nonzero(TEXT))
+                    best = max(best, float(score))
+        if best >= .72:
+            results.append((round(cx), round(cy), radius, best))
+    unique = []
+    for item in sorted(results, key=lambda item:item[3], reverse=True):
+        if not any((item[0]-old[0])**2+(item[1]-old[1])**2 < (.5*min(item[2],old[2]))**2 for old in unique):
+            unique.append(item)
+    return unique
+
+
+def install(base, menu):
+    """Extend both tracking and final pre-click validation; preserve green detection."""
+    if getattr(base, '_crystal_installed', False):
+        return
+    base._crystal_installed = True
+    original_detect = menu._original_detect
+    original_safe = base._safe_green_area
+
+    def detect_all(frame):
+        return sorted(original_detect(frame) + detect_crystal(frame),
+                      key=lambda item:item[3], reverse=True)
+
+    def safe_area(capture, mouse, target):
+        # Validate only a small fresh crop around the tracked button before clicking.
+        vx, vy, vw, vh = [mouse.api.GetSystemMetrics(i) for i in (76,77,78,79)]
+        half = max(20, round(target['r']*1.4))
+        left, top = max(vx,target['x']-half), max(vy,target['y']-half)
+        right, bottom = min(vx+vw,target['x']+half+1), min(vy+vh,target['y']+half+1)
+        if right <= left or bottom <= top:
+            return None
+        frame = np.array(capture.grab(dict(left=left,top=top,width=right-left,height=bottom-top)))[:,:,:3]
+        for x,y,radius,score in detect_crystal(frame):
+            if ((left+x-target['x'])**2+(top+y-target['y'])**2 <= max(15,target['r']*.55)**2
+                    and target['r']*.65 <= radius <= target['r']*1.5):
+                allowed = np.zeros(frame.shape[:2], np.float32)
+                cv2.circle(allowed, (x,y), 3, 5, -1)
+                return (left+x,top+y), allowed, left, top
+        return original_safe(capture, mouse, target)
+
+    menu._original_detect = detect_all
+    base._safe_green_area = safe_area
+================================================================================
+END FILE: src/crystal_crasher.py
 ================================================================================
 
 ================================================================================
@@ -3896,6 +4025,8 @@ def launch():
         import fisch_menu
         import fisch_recovery
         import fisch_auto
+        from crystal_crasher import install
+        install(base, fisch_menu)
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
@@ -3920,6 +4051,8 @@ def self_test():
     import fisch_menu
     import fisch_recovery
     import fisch_auto
+    from crystal_crasher import install
+    install(fisch_tracking, fisch_menu)
     root = tkinter.Tk()
     root.withdraw()
     root.update_idletasks()
@@ -3972,6 +4105,7 @@ def add_release_controls(app):
     footer = ttk.Frame(box)
     footer.pack(fill='x', pady=(5,0))
     ttk.Label(footer, text='Fisch Pull '+VERSION).pack(side='left')
+    ttk.Label(box, text='ADDED CRYSTAL CRASHER').pack(anchor='w')
     results = queue.Queue(maxsize=1)
     button = ttk.Button(footer, text='Check for updates')
     button.pack(side='right')
@@ -4096,6 +4230,77 @@ END FILE: src/source_integrity.py
 ================================================================================
 
 ================================================================================
+FILE: tests/fixtures/crystal/README.txt
+================================================================================
+Small PULL! button crops from the user-supplied Crystal Crasher clip, sampled at 5.26s, 5.84s, 6.42s, 7.01s, 7.59s, 8.18s, 8.76s, 9.34s, 9.93s. No full-screen recording is distributed. Expected center: approximately (105,105). Includes normal gold and glowing orange states.
+================================================================================
+END FILE: tests/fixtures/crystal/README.txt
+================================================================================
+
+================================================================================
+FILE: tests/test_crystal.py
+================================================================================
+from pathlib import Path
+import sys
+import unittest
+from types import SimpleNamespace
+import cv2
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
+from crystal_crasher import detect_crystal, install
+
+FIXTURES = Path(__file__).parent/'fixtures'/'crystal'
+
+
+class CrystalTests(unittest.TestCase):
+    def test_recorded_buttons_centered_once(self):
+        for path in sorted(FIXTURES.glob('pull_*.png')):
+            with self.subTest(path=path.name):
+                frame = cv2.imread(str(path))
+                found = detect_crystal(frame)
+                self.assertEqual(len(found), 1)
+                x,y,r,score = found[0]
+                self.assertLessEqual(abs(x-105), 3)
+                self.assertLessEqual(abs(y-105), 3)
+                for scale in (.6, 1.4):
+                    resized = cv2.resize(frame,None,fx=scale,fy=scale)
+                    self.assertEqual(len(detect_crystal(resized)),1)
+
+    def test_rejects_gray_green_and_unlabelled_gold(self):
+        frame = cv2.imread(str(FIXTURES/'pull_0.png'))
+        gray = cv2.cvtColor(cv2.cvtColor(frame,cv2.COLOR_BGR2GRAY),cv2.COLOR_GRAY2BGR)
+        self.assertEqual(detect_crystal(gray), [])
+        self.assertEqual(detect_crystal(np.full_like(frame,(76,104,40))), [])
+        plain = np.zeros_like(frame)
+        cv2.circle(plain,(105,105),74,(100,220,255),6)
+        self.assertEqual(detect_crystal(plain), [])
+        cv2.putText(plain,'MAX!',(60,115),cv2.FONT_HERSHEY_SIMPLEX,1,(100,220,255),2)
+        self.assertEqual(detect_crystal(plain), [])
+
+    def test_fresh_validation_and_green_fallback(self):
+        calls=[]
+        sentinel=[(10,20,15,.9)]
+        base=SimpleNamespace(_safe_green_area=lambda *args:calls.append('green') or 'green')
+        menu=SimpleNamespace(_original_detect=lambda frame:sentinel.copy())
+        install(base,menu);install(base,menu)
+        frame=cv2.imread(str(FIXTURES/'pull_0.png'))
+        self.assertIn(sentinel[0],menu._original_detect(frame))
+        class Capture:
+            def grab(self,region):return frame
+        mouse=SimpleNamespace(api=SimpleNamespace(GetSystemMetrics=lambda i:{76:0,77:0,78:211,79:211}[i]))
+        target=dict(x=105,y=105,r=75)
+        result=base._safe_green_area(Capture(),mouse,target)
+        self.assertLessEqual(abs(result[0][0]-105),3)
+        self.assertEqual(calls,[])
+        frame[:]=0
+        self.assertEqual(base._safe_green_area(Capture(),mouse,target),'green')
+        self.assertEqual(calls,['green'])
+================================================================================
+END FILE: tests/test_crystal.py
+================================================================================
+
+================================================================================
 FILE: tests/test_release.py
 ================================================================================
 import ast
@@ -4180,4 +4385,41 @@ class ReleaseTests(unittest.TestCase):
 if __name__=='__main__':unittest.main()
 ================================================================================
 END FILE: tests/test_release.py
+================================================================================
+
+================================================================================
+FILE: tools/export_source.py
+================================================================================
+"""Regenerate the single-file reading copy from the current Git working tree."""
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = 'FischPull_FULL_SOURCE.txt'
+
+def main():
+    names = subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard'],cwd=ROOT,text=True).splitlines()
+    files=[]
+    for name in sorted(set(names)):
+        if name == OUTPUT or name.endswith('.png'):
+            continue
+        path=ROOT/name
+        if path.is_file():
+            files.append((name,path.read_text(encoding='utf-8')))
+    divider='='*80
+    header=('FISCH PULL — COMPLETE SOURCE IN ONE FILE\n'
+            'Version: 1.1.0 — ADDED CRYSTAL CRASHER\n'
+            'Repository: https://github.com/harryxuzm/fisch-pull-FREE-\n'
+            'License: MIT (full text included below)\n\n'
+            'This is a reading copy, not a runnable Python script.\n'
+            'Use the original repository layout to run or build the app.\n'
+            'PNG regression fixtures are available separately in tests/fixtures/crystal.\n\n'
+            'Included text files:\n'+'\n'.join(name for name,_ in files)+'\n\n')
+    body='\n'.join(f'{divider}\nFILE: {name}\n{divider}\n{text.rstrip()}\n{divider}\nEND FILE: {name}\n{divider}\n' for name,text in files)
+    (ROOT/OUTPUT).write_text(header+body,encoding='utf-8')
+    print(f'Exported {len(files)} text files to {OUTPUT}')
+
+if __name__=='__main__':main()
+================================================================================
+END FILE: tools/export_source.py
 ================================================================================
