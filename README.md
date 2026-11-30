@@ -42,7 +42,59 @@ Version 1.3.3 recognizes the dim CURSE outlines missed by earlier builds and pri
 
 All **36 Windows tests** and the packaged-app startup check passed. Recorded-button tests cover the reported CURSE cluster; live gameplay still needs user confirmation. These checks do not guarantee performance on every PC.
 
-See [CHANGELOG.md](CHANGELOG.md) for release history.
+## Update history
+
+Historical entries describe what changed in each release. The latest behavior and download are listed above.
+
+### v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
+
+- Added recognition for dim green CURSE borders and adjacent CURSE buttons missed in the reported clip.
+- Great Dream Waker now handles CURSE before PULL and keeps their tracking, validation, and retry state separate.
+
+### v1.3.2 — FIXED DREAM WAKER AND CRYSTAL TRACKING/CLICK CONSISTENCY
+
+- Fixed the reproduced track-without-click case caused by slow background scans.
+- Fresh local button checks keep positions current, prevent older scans from pulling targets backward, and prefer the nearest matching button. Halibut retains its existing rules.
+- Reduced Dream Waker detector work while preserving the detection results across the 354-frame report.
+
+### v1.3.1 — GREAT DREAM WAKER NOW HITS CURSE
+
+- Enabled clicking both PULL! and CURSE! in the Dream Waker preset, superseding the original CURSE exclusion.
+- Added CURSE lettering/rim checks and tests for simultaneous PULL and CURSE buttons.
+
+### v1.3.0 — ADDED GREAT DREAM WAKER AND SMOOTHER TRACKING
+
+- Added Great Dream Waker recognition for dark PULL! buttons with white lettering and gray/cyan outlines, including buttons crossed by glow effects.
+- Separated capture from the shared tracking lock and added target-identity, hover-delay, and cursor-jitter checks.
+- Added the smaller installer-only ZIP alongside the combined portable/installer bundle.
+
+### v1.2.1 — FIXED HARPOON PRESET STATUS AND NUMBERED CRYSTAL BUTTONS
+
+- Added Crystal Crasher's numbered PULL! (2) layout and red-failure rejection tests.
+- Made status text, preset descriptions, and preview colors follow the selected harpoon.
+
+### v1.2.0 — ALSO ADDED A MENU TO SELECT WHAT HARPOON GUN U WANT TO USE
+
+- Added the compact, saved harpoon selector for Halibut and Crystal Crasher.
+- Switching presets selects the corresponding detector, stops the macro, and clears pending targets. The existing delay and hotkeys remain editable.
+
+### v1.1.0 — ADDED CRYSTAL CRASHER
+
+- Added gold/orange PULL! recognition using circular-rim and lettering checks, with fresh center validation before clicking.
+- Retained the green PULL detector and added recorded-button regression tests.
+
+### v1.0.0 — INITIAL WINDOWS APP
+
+- Added the portable Windows EXE, installer, and desktop shortcut so users do not need Python.
+- Added version display, persistent settings/migration, and manual update discovery.
+
+### Repository updates
+
+- Made the repository public and added the MIT license, complete source ZIP, and one-file source reading copy.
+- Added current download links and a separate developer build guide; removed 10 outdated download artifacts while retaining v1.3.3.
+- Made the source exporter read the app version automatically.
+
+See [CHANGELOG.md](CHANGELOG.md) for the detailed technical notes and validation limits for each release.
 
 ## Source code
 
