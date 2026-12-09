@@ -44,54 +44,57 @@ All **36 Windows tests** and the packaged-app startup check passed. Recorded-but
 
 ## Update history
 
-Historical entries describe what changed in each release. The latest behavior and download are listed above.
+What was added or fixed, newest first.
 
-### v1.3.4 — Compact settings interface
+### v1.3.4 — Smaller menu
 
-- Removed the Diagnostics panel and its preview, report, and snapshot controls.
-- Replaced tabbed navigation with direct access to Settings and reduced the default window height by 30 pixels.
+- Removed the Diagnostics page and its buttons.
+- Settings now opens directly, and the window is 30 pixels shorter.
 
-### v1.3.3 — CURSE detection and target priority
+### v1.3.3 — Missed CURSE buttons fixed
 
-- Improved recognition of dim green CURSE borders and adjacent CURSE buttons.
-- Prioritized CURSE targets over PULL and maintained separate tracking, validation, and retry state for each button type.
+- Added detection for dim green CURSE buttons and CURSE buttons next to each other.
+- Great Dream Waker now clicks CURSE before PULL.
+- Fixed tracking and retry state getting mixed up between PULL and CURSE.
 
-### v1.3.2 — Tracking and click reliability improvements
+### v1.3.2 — Tracking and clicking fixes
 
-- Resolved a condition where slower background scans prevented clicks on tracked targets.
-- Updated target positions using fresh local checks, rejected outdated scan results, and selected the nearest matching button.
-- Reduced Dream Waker image-processing work while preserving detection results across the 354-frame regression recording.
+- Fixed cases where Dream Waker and Crystal Crasher tracked a button but did not click it during slow scans.
+- Stopped older scans from moving the tracked position backward.
+- Improved tracking of moving buttons and reduced Dream Waker processing time.
 
-### v1.3.1 — Great Dream Waker CURSE support
+### v1.3.1 — CURSE support
 
-- Enabled clicking both PULL! and CURSE! in the Dream Waker preset, superseding the original CURSE exclusion.
-- Added CURSE lettering/rim checks and tests for simultaneous PULL and CURSE buttons.
+- Added clicking on green CURSE buttons in Great Dream Waker mode.
+- Both PULL and CURSE use your selected delay.
 
-### v1.3.0 — Great Dream Waker support and tracking improvements
+### v1.3.0 — Great Dream Waker added
 
-- Added Great Dream Waker recognition for dark PULL! buttons with white lettering and gray/cyan outlines, including buttons crossed by glow effects.
-- Separated capture from the shared tracking lock and added target-identity, hover-delay, and cursor-jitter checks.
-- Added the smaller installer-only ZIP alongside the combined portable/installer bundle.
+- Added the Great Dream Waker preset for white PULL buttons with gray or cyan borders.
+- Reduced tracking stalls and small cursor movements.
+- Added a smaller installer-only download.
+- This version skipped CURSE buttons; CURSE support was added in v1.3.1.
 
-### v1.2.1 — Preset feedback and numbered button support
+### v1.2.1 — Preset display and numbered buttons fixed
 
-- Added Crystal Crasher's numbered PULL! (2) layout and red-failure rejection tests.
-- Made status text, preset descriptions, and preview colors follow the selected harpoon.
+- Added support for Crystal Crasher PULL buttons with a number underneath, such as PULL! (2).
+- Made the status message, button description, and preview colors match the selected harpoon.
 
-### v1.2.0 — Harpoon preset selection
+### v1.2.0 — Harpoon selection menu added
 
-- Introduced a compact harpoon selector with saved preferences for Halibut and Crystal Crasher.
-- Applied the corresponding detector when switching presets and cleared pending targets before the next session.
+- Added a menu to choose Halibut or Crystal Crasher.
+- Saved the selected harpoon for the next session.
+- Changing harpoons stops the macro and clears pending clicks.
 
-### v1.1.0 — Crystal Crasher support
+### v1.1.0 — Crystal Crasher added
 
-- Added gold/orange PULL! recognition using circular-rim and lettering checks, with fresh center validation before clicking.
-- Retained the green PULL detector and added recorded-button regression tests.
+- Added support for gold and orange Crystal Crasher PULL buttons.
+- Added checks for the button border and PULL text before clicking.
 
-### v1.0.0 — Initial Windows release
+### v1.0.0 — First Windows release
 
-- Added the portable Windows EXE, installer, and desktop shortcut so users do not need Python.
-- Added version display, persistent settings/migration, and manual update discovery.
+- Added the Windows app, installer, and desktop shortcut.
+- Added green PULL detection, saved settings, and a manual update checker.
 
 ### Repository updates
 

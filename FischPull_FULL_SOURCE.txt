@@ -191,89 +191,61 @@ FILE: CHANGELOG.md
 ================================================================================
 # Changelog
 
-Entries describe the changes introduced in each release. See [README.md](README.md) for current behavior and downloads.
+What was added or fixed in each version, newest first. Older entries describe how the app worked at that time.
 
-## v1.3.4 — Compact settings interface
+## v1.3.4 — Smaller menu
 
-- Removed the Diagnostics panel and its detector preview, report, and snapshot controls from the main menu.
-- Replaced tabbed navigation with direct access to Settings.
-- Reduced the default window height from 680 to 650 pixels.
-- Included the compact UI module in the packaged-app import and startup check. Snapshot capture remains available through F7.
+- Removed the Diagnostics page and its buttons.
+- Settings now opens directly, and the window is 30 pixels shorter.
 
-## v1.3.3 — CURSE detection and target priority
+## v1.3.3 — Missed CURSE buttons fixed
 
-- Extended CURSE detection to dim green outlines that fell below the previous brightness threshold, while retaining lettering, circular-border, and interior checks.
-- Improved recognition of adjacent CURSE buttons using text-seeded circle detection.
-- Prioritized CURSE over PULL in Great Dream Waker mode to process available CURSE targets before completing a round.
-- Preserved button type during tracking and final validation, and assigned release/retry state to the target that received the click.
-- Retained chronological target selection for Halibut and Crystal Crasher.
-- Added regression coverage for dim-button clusters, multiple scales, preset isolation, final validation, and CURSE-first input order.
+- Added detection for dim green CURSE buttons and CURSE buttons next to each other.
+- Great Dream Waker now clicks CURSE before PULL.
+- Fixed tracking and retry state getting mixed up between PULL and CURSE.
 
-Validation: automated and recorded-video checks passed; live gameplay confirmation remains pending.
+## v1.3.2 — Tracking and clicking fixes
 
-## v1.3.2 — Tracking and click reliability improvements
+- Fixed cases where Dream Waker and Crystal Crasher tracked a button but did not click it during slow scans.
+- Stopped older scans from moving the tracked position backward.
+- Improved tracking of moving buttons and reduced Dream Waker processing time.
 
-- Resolved a condition where background scans older than the 90 ms freshness limit prevented clicks on otherwise valid tracked targets.
-- Used fresh local images to maintain Dream Waker and Crystal Crasher targets during slower background scans. Missing or stale local images remain ineligible for clicking.
-- Prevented older full-frame results from overwriting newer local target positions.
-- Expanded the local capture area for moving buttons and selected the nearest matching target rather than a brighter neighboring button.
-- Preserved the configured hover duration during continuous tracking. Lost validation, manual cursor departure, or a large position change restarts the delay.
-- Reduced Dream Waker processing work by sharing HSV conversion and using native range masks. Detection output matched v1.3.1 across all 354 frames of the regression recording. Average processing time in the development environment decreased from approximately 59 ms to 35 ms; results vary by PC.
-- Retained Halibut's existing detection, association, and click-timing rules.
-- Added regression tests for moving targets, slow scans, outdated positions, local jumps, and stale or missing images.
+## v1.3.1 — CURSE support
 
-Validation: automated checks passed; live gameplay confirmation remains pending.
+- Added clicking on green CURSE buttons in Great Dream Waker mode.
+- Both PULL and CURSE use your selected delay.
 
-## v1.3.1 — Great Dream Waker CURSE support
+## v1.3.0 — Great Dream Waker added
 
-- Enabled both white PULL! and green CURSE! targets in the Great Dream Waker preset, replacing the CURSE exclusion introduced in v1.3.0.
-- Added dedicated CURSE checks for lettering, a green circular border, and a dark interior.
-- Applied the configured hover delay and fresh pre-click validation to both button types.
-- Updated preset descriptions and added regression tests for multiple scales, simultaneous targets, and final click validation.
+- Added the Great Dream Waker preset for white PULL buttons with gray or cyan borders.
+- Reduced tracking stalls and small cursor movements.
+- Added a smaller installer-only download.
+- This version skipped CURSE buttons; CURSE support was added in v1.3.1.
 
-## v1.3.0 — Great Dream Waker support and tracking improvements
+## v1.2.1 — Preset display and numbered buttons fixed
 
-- Added a saved Great Dream Waker preset for dark PULL! buttons with white lettering and gray/cyan outlines. This initial release excluded CURSE targets and filled success flashes; CURSE support followed in v1.3.1.
-- Added text-seeded circle detection for buttons intersected by glow effects.
-- Moved capture and recognition outside the shared tracking lock and verified focus, generation, freshness, and target identity before clicking.
-- Maintained target identity during small movements, treated larger jumps as new targets, and suppressed cursor jitter of up to two pixels within the verified center.
-- Preserved the configured continuous hover delay and restarted it after validation loss.
-- Added recorded-button fixtures and deterministic coverage for timing, lock availability, target association, and stop/preset changes during capture.
-- Introduced a smaller installer-only download alongside the combined portable/installer bundle.
+- Added support for Crystal Crasher PULL buttons with a number underneath, such as PULL! (2).
+- Made the status message, button description, and preview colors match the selected harpoon.
 
-Validation: recorded-video recognition and automated checks do not establish live gameplay performance.
+## v1.2.0 — Harpoon selection menu added
 
-## v1.2.1 — Preset feedback and numbered button support
+- Added a menu to choose Halibut or Crystal Crasher.
+- Saved the selected harpoon for the next session.
+- Changing harpoons stops the macro and clears pending clicks.
 
-- Added recognition for the shifted PULL! lettering on Crystal Crasher's numbered PULL! (2) buttons.
-- Updated status text, preset descriptions, and preview styling to reflect the selected harpoon.
-- Retained session stopping and pending-target clearance when switching presets.
-- Added recorded numbered-button and red-failure fixtures, together with preset-status regression coverage.
+## v1.1.0 — Crystal Crasher added
 
-Validation: recognition was checked against both supplied recordings; live input confirmation remains pending.
+- Added support for gold and orange Crystal Crasher PULL buttons.
+- Added checks for the button border and PULL text before clicking.
 
-## v1.2.0 — Harpoon preset selection
+## v1.0.0 — First Windows release
 
-- Introduced a compact harpoon dropdown for Halibut Harpoon Gun and Crystal Crasher.
-- Saved the selected preset between sessions, with Halibut as the default for new installations.
-- Routed detection and final click validation through the selected preset.
-- Stopped the macro and cleared pending targets when changing presets.
-- Added a preset registry for future harpoon support and tests for persistence, invalid settings, detector isolation, save failures, and the native Windows dropdown.
+- Added the Windows app, installer, and desktop shortcut.
+- Added green PULL detection, saved settings, and a manual update checker.
 
-## v1.1.0 — Crystal Crasher support
+## Testing note
 
-- Added recognition for Crystal Crasher's gold/orange PULL! buttons.
-- Validated the circular border and lettering before clicking the center of a freshly captured target.
-- Integrated the new detector with the existing hover delay, tracking, hotkeys, and retry behavior.
-- Retained green PULL detection and added regression coverage for recorded buttons, scaled images, gray decoys, blank circles, and unrelated gold text.
-
-Validation: ten tests passed, and all 349 frames of the supplied recording were replayed with no detections before or after the minigame. These results validate recognition rather than live input registration.
-
-## v1.0.0 — Initial Windows release
-
-- Introduced the portable Windows executable and installer with desktop shortcuts.
-- Added green PULL detection, persistent settings, and migration from the previous application folder.
-- Added version display and manual update discovery.
+Automated tests and recorded-button checks do not guarantee live gameplay performance on every PC. See the README for the current build and validation status.
 ================================================================================
 END FILE: CHANGELOG.md
 ================================================================================
@@ -372,54 +344,57 @@ All **36 Windows tests** and the packaged-app startup check passed. Recorded-but
 
 ## Update history
 
-Historical entries describe what changed in each release. The latest behavior and download are listed above.
+What was added or fixed, newest first.
 
-### v1.3.4 — Compact settings interface
+### v1.3.4 — Smaller menu
 
-- Removed the Diagnostics panel and its preview, report, and snapshot controls.
-- Replaced tabbed navigation with direct access to Settings and reduced the default window height by 30 pixels.
+- Removed the Diagnostics page and its buttons.
+- Settings now opens directly, and the window is 30 pixels shorter.
 
-### v1.3.3 — CURSE detection and target priority
+### v1.3.3 — Missed CURSE buttons fixed
 
-- Improved recognition of dim green CURSE borders and adjacent CURSE buttons.
-- Prioritized CURSE targets over PULL and maintained separate tracking, validation, and retry state for each button type.
+- Added detection for dim green CURSE buttons and CURSE buttons next to each other.
+- Great Dream Waker now clicks CURSE before PULL.
+- Fixed tracking and retry state getting mixed up between PULL and CURSE.
 
-### v1.3.2 — Tracking and click reliability improvements
+### v1.3.2 — Tracking and clicking fixes
 
-- Resolved a condition where slower background scans prevented clicks on tracked targets.
-- Updated target positions using fresh local checks, rejected outdated scan results, and selected the nearest matching button.
-- Reduced Dream Waker image-processing work while preserving detection results across the 354-frame regression recording.
+- Fixed cases where Dream Waker and Crystal Crasher tracked a button but did not click it during slow scans.
+- Stopped older scans from moving the tracked position backward.
+- Improved tracking of moving buttons and reduced Dream Waker processing time.
 
-### v1.3.1 — Great Dream Waker CURSE support
+### v1.3.1 — CURSE support
 
-- Enabled clicking both PULL! and CURSE! in the Dream Waker preset, superseding the original CURSE exclusion.
-- Added CURSE lettering/rim checks and tests for simultaneous PULL and CURSE buttons.
+- Added clicking on green CURSE buttons in Great Dream Waker mode.
+- Both PULL and CURSE use your selected delay.
 
-### v1.3.0 — Great Dream Waker support and tracking improvements
+### v1.3.0 — Great Dream Waker added
 
-- Added Great Dream Waker recognition for dark PULL! buttons with white lettering and gray/cyan outlines, including buttons crossed by glow effects.
-- Separated capture from the shared tracking lock and added target-identity, hover-delay, and cursor-jitter checks.
-- Added the smaller installer-only ZIP alongside the combined portable/installer bundle.
+- Added the Great Dream Waker preset for white PULL buttons with gray or cyan borders.
+- Reduced tracking stalls and small cursor movements.
+- Added a smaller installer-only download.
+- This version skipped CURSE buttons; CURSE support was added in v1.3.1.
 
-### v1.2.1 — Preset feedback and numbered button support
+### v1.2.1 — Preset display and numbered buttons fixed
 
-- Added Crystal Crasher's numbered PULL! (2) layout and red-failure rejection tests.
-- Made status text, preset descriptions, and preview colors follow the selected harpoon.
+- Added support for Crystal Crasher PULL buttons with a number underneath, such as PULL! (2).
+- Made the status message, button description, and preview colors match the selected harpoon.
 
-### v1.2.0 — Harpoon preset selection
+### v1.2.0 — Harpoon selection menu added
 
-- Introduced a compact harpoon selector with saved preferences for Halibut and Crystal Crasher.
-- Applied the corresponding detector when switching presets and cleared pending targets before the next session.
+- Added a menu to choose Halibut or Crystal Crasher.
+- Saved the selected harpoon for the next session.
+- Changing harpoons stops the macro and clears pending clicks.
 
-### v1.1.0 — Crystal Crasher support
+### v1.1.0 — Crystal Crasher added
 
-- Added gold/orange PULL! recognition using circular-rim and lettering checks, with fresh center validation before clicking.
-- Retained the green PULL detector and added recorded-button regression tests.
+- Added support for gold and orange Crystal Crasher PULL buttons.
+- Added checks for the button border and PULL text before clicking.
 
-### v1.0.0 — Initial Windows release
+### v1.0.0 — First Windows release
 
-- Added the portable Windows EXE, installer, and desktop shortcut so users do not need Python.
-- Added version display, persistent settings/migration, and manual update discovery.
+- Added the Windows app, installer, and desktop shortcut.
+- Added green PULL detection, saved settings, and a manual update checker.
 
 ### Repository updates
 
