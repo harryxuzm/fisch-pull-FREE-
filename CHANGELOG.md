@@ -2,6 +2,13 @@
 
 Historical entries describe behavior at the time of each release. Current downloads and behavior are documented in [README.md](README.md).
 
+## v1.3.4 — REMOVED DIAGNOSTICS PAGE
+
+- Removed the Diagnostics page and its detector-preview, report, and snapshot buttons from the main menu.
+- Shows Settings directly without a notebook tab strip and reduces the default window height from 680 to 650 pixels.
+- Keeps Settings, harpoon presets, existing hotkeys, and minigame behavior intact. F7 remains available for snapshots.
+- Keeps the compact UI module covered by the packaged-app import/startup self-test.
+
 ## v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
 
 - The missed-click recording contains dim green CURSE outlines below the previous brightness threshold. Dream Waker now accepts dim and bright green rims while retaining CURSE lettering, circular-rim, and dark-fill checks.

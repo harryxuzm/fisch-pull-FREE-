@@ -1,5 +1,5 @@
 FISCH PULL — COMPLETE SOURCE IN ONE FILE
-Version: 1.3.3
+Version: 1.3.4
 Repository: https://github.com/harryxuzm/fisch-pull-FREE-
 License: MIT (full text included below)
 
@@ -23,6 +23,7 @@ requirements-build.txt
 requirements.txt
 src/app_paths.py
 src/app_version.py
+src/compact_ui.py
 src/crystal_crasher.py
 src/dream_waker.py
 src/fisch_auto.py
@@ -191,6 +192,13 @@ FILE: CHANGELOG.md
 
 Historical entries describe behavior at the time of each release. Current downloads and behavior are documented in [README.md](README.md).
 
+## v1.3.4 — REMOVED DIAGNOSTICS PAGE
+
+- Removed the Diagnostics page and its detector-preview, report, and snapshot buttons from the main menu.
+- Shows Settings directly without a notebook tab strip and reduces the default window height from 680 to 650 pixels.
+- Keeps Settings, harpoon presets, existing hotkeys, and minigame behavior intact. F7 remains available for snapshots.
+- Keeps the compact UI module covered by the packaged-app import/startup self-test.
+
 ## v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
 
 - The missed-click recording contains dim green CURSE outlines below the previous brightness threshold. Dream Waker now accepts dim and bright green rims while retaining CURSE lettering, circular-rim, and dark-fill checks.
@@ -316,7 +324,7 @@ FILE: README.md
 ================================================================================
 # Fisch Pull
 
-Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.3**.
+Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.4** (Windows build in progress; the v1.3.3 download below still has Diagnostics).
 
 ## [Download v1.3.3 — installer ZIP (~70 MB)](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46397118133/artifacts/15367916974)
 
@@ -354,13 +362,18 @@ Start and stop keys are editable in Settings.
 
 ## Latest changes and validation
 
-Version 1.3.3 recognizes the dim CURSE outlines missed by earlier builds and prioritizes CURSE before PULL. Button types stay separate during tracking and final click validation.
+Version 1.3.4 removes the Diagnostics page and its buttons, displays Settings directly without tabs, and makes the default window 30 pixels shorter. Harpoon recognition, clicking behavior, and hotkeys are unchanged.
 
 All **36 Windows tests** and the packaged-app startup check passed. Recorded-button tests cover the reported CURSE cluster; live gameplay still needs user confirmation. These checks do not guarantee performance on every PC.
 
 ## Update history
 
 Historical entries describe what changed in each release. The latest behavior and download are listed above.
+
+### v1.3.4 — REMOVED DIAGNOSTICS PAGE
+
+- Removed the Diagnostics page and its three buttons.
+- Hid the tab strip so Settings is always visible; reduced the default window height by 30 pixels.
 
 ### v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
 
@@ -591,7 +604,7 @@ END FILE: build_windows.cmd
 FILE: installer.iss
 ================================================================================
 #ifndef AppVersion
-#define AppVersion "1.3.3"
+#define AppVersion "1.3.4"
 #endif
 [Setup]
 AppId=FischPullApp
@@ -675,9 +688,44 @@ END FILE: src/app_paths.py
 ================================================================================
 FILE: src/app_version.py
 ================================================================================
-VERSION = '1.3.3'
+VERSION = '1.3.4'
 ================================================================================
 END FILE: src/app_version.py
+================================================================================
+
+================================================================================
+FILE: src/compact_ui.py
+================================================================================
+"""Show Settings directly, without the Diagnostics page or notebook tab strip."""
+from tkinter import ttk
+
+
+def remove_diagnostics(app):
+    if getattr(app, '_diagnostics_removed', False):
+        return True
+    pending=list(app.root.winfo_children())
+    removed=False
+    while pending:
+        widget=pending.pop()
+        if isinstance(widget,ttk.Notebook):
+            pages={widget.tab(tab,'text'):tab for tab in widget.tabs()}
+            if 'Settings' in pages and 'Diagnostics' in pages:
+                page=widget.nametowidget(pages['Diagnostics'])
+                widget.forget(page)
+                page.destroy()
+                style=ttk.Style(app.root)
+                style.configure('Compact.TNotebook',tabmargins=0,padding=0,borderwidth=0)
+                style.layout('Compact.TNotebook.Tab',[])
+                widget.configure(style='Compact.TNotebook')
+                widget.select(pages['Settings'])
+                removed=True
+        pending.extend(widget.winfo_children())
+    if removed:
+        app.root.geometry('360x650')
+        app._diagnostics_removed=True
+    return removed
+================================================================================
+END FILE: src/compact_ui.py
 ================================================================================
 
 ================================================================================
@@ -4440,10 +4488,12 @@ def launch():
         install(base, fisch_menu, presets.detector)
         from tracking_runtime import install as install_tracking
         install_tracking(base)
+        from compact_ui import remove_diagnostics
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
             original_init(self, root)
+            remove_diagnostics(self)
             add_preset_menu(self, presets)
             add_release_controls(self)
         fisch_auto.AutoMenu.__init__ = release_init
@@ -4473,6 +4523,7 @@ def self_test():
     install_tracking(fisch_tracking)
     root = tkinter.Tk()
     root.withdraw()
+    from compact_ui import remove_diagnostics
     root.update_idletasks()
     root.destroy()
 

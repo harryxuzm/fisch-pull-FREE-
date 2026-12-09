@@ -1,6 +1,6 @@
 # Fisch Pull
 
-Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.3**.
+Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.4** (Windows build in progress; the v1.3.3 download below still has Diagnostics).
 
 ## [Download v1.3.3 — installer ZIP (~70 MB)](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46397118133/artifacts/15367916974)
 
@@ -38,13 +38,18 @@ Start and stop keys are editable in Settings.
 
 ## Latest changes and validation
 
-Version 1.3.3 recognizes the dim CURSE outlines missed by earlier builds and prioritizes CURSE before PULL. Button types stay separate during tracking and final click validation.
+Version 1.3.4 removes the Diagnostics page and its buttons, displays Settings directly without tabs, and makes the default window 30 pixels shorter. Harpoon recognition, clicking behavior, and hotkeys are unchanged.
 
 All **36 Windows tests** and the packaged-app startup check passed. Recorded-button tests cover the reported CURSE cluster; live gameplay still needs user confirmation. These checks do not guarantee performance on every PC.
 
 ## Update history
 
 Historical entries describe what changed in each release. The latest behavior and download are listed above.
+
+### v1.3.4 — REMOVED DIAGNOSTICS PAGE
+
+- Removed the Diagnostics page and its three buttons.
+- Hid the tab strip so Settings is always visible; reduced the default window height by 30 pixels.
 
 ### v1.3.3 — FIXED DIM CURSE BUTTONS AND CURSE PRIORITY
 

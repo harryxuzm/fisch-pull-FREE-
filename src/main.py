@@ -36,10 +36,12 @@ def launch():
         install(base, fisch_menu, presets.detector)
         from tracking_runtime import install as install_tracking
         install_tracking(base)
+        from compact_ui import remove_diagnostics
         from release_ui import add_release_controls
         original_init = fisch_auto.AutoMenu.__init__
         def release_init(self, root):
             original_init(self, root)
+            remove_diagnostics(self)
             add_preset_menu(self, presets)
             add_release_controls(self)
         fisch_auto.AutoMenu.__init__ = release_init
@@ -69,6 +71,7 @@ def self_test():
     install_tracking(fisch_tracking)
     root = tkinter.Tk()
     root.withdraw()
+    from compact_ui import remove_diagnostics
     root.update_idletasks()
     root.destroy()
 
