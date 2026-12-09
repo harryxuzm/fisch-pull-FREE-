@@ -166,6 +166,7 @@ The update checker reads the latest public stable GitHub Release only when reque
 | --- | --- |
 | src/main.py | Windows launcher and module wiring |
 | src/harpoon_presets.py | Saved preset registry and menu |
+| src/compact_ui.py | Settings-only layout without the Diagnostics page |
 | src/crystal_crasher.py | Crystal detection and preset-specific final validation |
 | src/dream_waker.py | Dream Waker PULL/CURSE detection |
 | src/tracking_runtime.py | Current tracking, hover, and input runtime |
@@ -324,20 +325,20 @@ FILE: README.md
 ================================================================================
 # Fisch Pull
 
-Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.4** (Windows build in progress; the v1.3.3 download below still has Diagnostics).
+Free, open-source pixel-based harpoon macro for Windows 64-bit. Current version: **1.3.4**.
 
-## [Download v1.3.3 — installer ZIP (~70 MB)](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46397118133/artifacts/15367916974)
+## [Download v1.3.4 — installer ZIP (~70 MB)](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/48302285139/artifacts/16284801368)
 
 No Python required. GitHub requires sign-in for this download.
 
 1. Download **FischPull-Installer.zip**, then right-click it → **Extract All**.
 2. Close any running Fisch Pull instance.
-3. Run **FischPull-Setup-1.3.3.exe** and open the desktop shortcut.
+3. Run **FischPull-Setup-1.3.4.exe** and open the desktop shortcut.
 4. Select your equipped harpoon, switch to Roblox, and press **F3**.
 
-[Portable + installer bundle](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46397118133/artifacts/15368346258) · [Verified Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/46397118133)
+[Portable + installer bundle](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/48302285139/artifacts/16284561360) · [Verified Windows build](https://github.com/harryxuzm/fisch-pull-FREE-/actions/runs/48302285139)
 
-For the portable app, extract the combined bundle and open **FischPull.exe**. Downloads expire on **28 February 2027**.
+For the portable app, extract the combined bundle and open **FischPull.exe**. Downloads expire on **9 March 2027**.
 
 ## Harpoon presets
 

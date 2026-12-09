@@ -55,6 +55,7 @@ The update checker reads the latest public stable GitHub Release only when reque
 | --- | --- |
 | src/main.py | Windows launcher and module wiring |
 | src/harpoon_presets.py | Saved preset registry and menu |
+| src/compact_ui.py | Settings-only layout without the Diagnostics page |
 | src/crystal_crasher.py | Crystal detection and preset-specific final validation |
 | src/dream_waker.py | Dream Waker PULL/CURSE detection |
 | src/tracking_runtime.py | Current tracking, hover, and input runtime |
